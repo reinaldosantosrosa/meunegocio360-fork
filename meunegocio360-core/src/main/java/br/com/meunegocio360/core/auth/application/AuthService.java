@@ -96,7 +96,7 @@ public class AuthService {
 
     usuario.registrarLoginBemSucedido(agora);
     usuarioRepositorio.salvar(usuario);
-    LOGGER.info("event=auth.login outcome=success perfil={}", usuario.getPerfil());
+    LOGGER.info("event=auth.login outcome=success perfil={}", usuario.getPerfil().name());
     return criarSessao(usuario, UUID.randomUUID(), agora);
   }
 

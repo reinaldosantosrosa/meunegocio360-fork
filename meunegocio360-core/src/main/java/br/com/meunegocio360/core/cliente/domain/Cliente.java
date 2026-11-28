@@ -40,7 +40,7 @@ public class Cliente {
   private String telefone;
 
   @Column(nullable = false)
-  private boolean ativo = true;
+  private boolean ativo;
 
   @Column(name = "criado_em", nullable = false, columnDefinition = "DATETIME(6)")
   private Instant criadoEm;
@@ -88,8 +88,10 @@ public class Cliente {
   }
 
   public void alterarSituacao(boolean ativo, Instant agora) {
-    this.ativo = ativo;
-    this.atualizadoEm = agora;
+    if (this.ativo != ativo) {
+      this.ativo = ativo;
+      this.atualizadoEm = agora;
+    }
   }
 
   public UUID getId() {
