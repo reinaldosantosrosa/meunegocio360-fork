@@ -1,8 +1,6 @@
 package br.com.meunegocio360.core.cliente.api;
 
 import br.com.meunegocio360.core.cliente.application.ClienteService;
-import br.com.meunegocio360.core.cliente.domain.SituacaoCliente;
-import br.com.meunegocio360.core.shared.error.ProblemResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -15,6 +13,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.UUID;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -27,11 +26,13 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 @RestController
 @RequestMapping("/api/v1/clientes")
-@Tag(name = "Clientes", description = "Cadastro e consulta de clientes da empresa ativa.")
+@PreAuthorize("hasAnyRole('ADMIN', 'OPERADOR_COMERCIAL')")
+@Tag(
+    name = "Clientes",
+    description = "Cadastro, pesquisa e manutenção de clientes no contexto da empresa ativa.")
 @SecurityRequirement(name = "bearerAuth")
 public class ClienteController {
 
@@ -42,228 +43,172 @@ public class ClienteController {
   }
 
   @GetMapping
-  @PreAuthorize("hasAnyRole('ADMIN', 'OPERADOR_COMERCIAL')")
-  @Operation(summary = "Listar clientes paginados, com busca e filtro por situação.")
+  @Operation(summary = "Pesquisar clientes de forma paginada.")
   @ApiResponses({
     @ApiResponse(
         responseCode = "200",
         description = "Página de clientes.",
-        content = @Content(schema = @Schema(implementation = PaginaResponse.class))),
-    @ApiResponse(
-        responseCode = "403",
-        description = "O perfil financeiro não pode acessar clientes.",
-        content =
-            @Content(
-                mediaType = "application/problem+json",
-                schema = @Schema(implementation = ProblemResponse.class))),
-    @ApiResponse(
-        responseCode = "422",
-        description = "Não há empresa ativa.",
-        content =
-            @Content(
-                mediaType = "application/problem+json",
-                schema = @Schema(implementation = ProblemResponse.class),
-                examples =
-                    @ExampleObject(value = "{\"code\":\"COMPANY_NOT_ACTIVE\",\"status\":422}")))
+        content = @Content(schema = @Schema(implementation = ClientePaginaResponse.class))),
+    @ApiResponse(responseCode = "400", description = "Parâmetro inválido."),
+    @ApiResponse(responseCode = "403", description = "ACCESS_DENIED"),
+    @ApiResponse(responseCode = "422", description = "COMPANY_NOT_ACTIVE")
   })
-  public PaginaResponse<ClienteResponse> listar(
-      @Parameter(description = "Busca por nome (ignorando acentos e caixa) ou documento.")
+  public ClientePaginaResponse pesquisar(
+      @Parameter(description = "Busca por trecho do nome ou dos dígitos do documento.")
           @RequestParam(required = false)
           String q,
-      @Parameter(description = "Situação a listar; o padrão é ATIVO.")
+      @Parameter(description = "ATIVO (padrão), INATIVO ou TODOS.")
           @RequestParam(defaultValue = "ATIVO")
-          SituacaoCliente situacao,
-      @RequestParam(defaultValue = "0") int page,
-      @RequestParam(defaultValue = "20") int size,
-      @Parameter(description = "Campo permitido para ordenação: nome ou criadoEm.")
+          String situacao,
+      @Parameter(description = "Índice da página, começando em zero.")
+          @RequestParam(defaultValue = "0")
+          String page,
+      @Parameter(description = "Tamanho da página, de 1 a 100.") @RequestParam(defaultValue = "20")
+          String size,
+      @Parameter(description = "nome (padrão) ou criadoEm; aceita direção asc/desc.")
           @RequestParam(defaultValue = "nome")
           String sort) {
-    return clienteService.listar(q, situacao, page, size, sort);
+    return ClientePaginaResponse.de(clienteService.pesquisar(q, situacao, page, size, sort));
+  }
+
+  @GetMapping("/{id}")
+  @Operation(summary = "Consultar cliente na empresa ativa.")
+  @ApiResponses({
+    @ApiResponse(responseCode = "200", description = "Cliente encontrado."),
+    @ApiResponse(responseCode = "403", description = "ACCESS_DENIED"),
+    @ApiResponse(responseCode = "404", description = "CUSTOMER_NOT_FOUND"),
+    @ApiResponse(responseCode = "422", description = "COMPANY_NOT_ACTIVE")
+  })
+  public ClienteResponse buscar(@PathVariable UUID id) {
+    return ClienteResponse.de(clienteService.buscar(id));
   }
 
   @PostMapping
-  @PreAuthorize("hasAnyRole('ADMIN', 'OPERADOR_COMERCIAL')")
-  @Operation(summary = "Cadastrar cliente pessoa física ou jurídica.")
+  @Operation(summary = "Cadastrar cliente (ADMIN ou OPERADOR_COMERCIAL).")
   @ApiResponses({
-    @ApiResponse(responseCode = "201", description = "Cliente criado."),
+    @ApiResponse(
+        responseCode = "201",
+        description = "Cliente criado com Location.",
+        content =
+            @Content(
+                mediaType = "application/json",
+                schema = @Schema(implementation = ClienteResponse.class),
+                examples =
+                    @ExampleObject(
+                        value =
+                            "{\"id\":\"6c1f0a52-3b7e-4f0e-9a3e-2f7a1d5b8c90\",\"tipoPessoa\":\"FISICA\",\"nome\":\"Maria da Silva\",\"documento\":\"52998224725\",\"email\":\"maria@exemplo.com.br\",\"telefone\":\"11987654321\",\"ativo\":true,\"criadoEm\":\"2026-11-18T14:30:00Z\",\"atualizadoEm\":\"2026-11-18T14:30:00Z\",\"versao\":0}"))),
     @ApiResponse(
         responseCode = "400",
-        description = "Dados inválidos.",
+        description = "VALIDATION_ERROR",
         content =
             @Content(
                 mediaType = "application/problem+json",
-                schema = @Schema(implementation = ProblemResponse.class),
+                schema =
+                    @Schema(
+                        implementation =
+                            br.com.meunegocio360.core.shared.error.ProblemResponse.class),
                 examples =
                     @ExampleObject(value = "{\"code\":\"VALIDATION_ERROR\",\"status\":400}"))),
     @ApiResponse(
         responseCode = "403",
-        description = "Perfil sem permissão.",
+        description = "ACCESS_DENIED",
         content =
             @Content(
                 mediaType = "application/problem+json",
-                schema = @Schema(implementation = ProblemResponse.class),
+                schema =
+                    @Schema(
+                        implementation =
+                            br.com.meunegocio360.core.shared.error.ProblemResponse.class),
                 examples = @ExampleObject(value = "{\"code\":\"ACCESS_DENIED\",\"status\":403}"))),
     @ApiResponse(
         responseCode = "409",
-        description = "Documento já cadastrado nesta empresa.",
+        description = "CUSTOMER_DOCUMENT_DUPLICATE",
         content =
             @Content(
                 mediaType = "application/problem+json",
-                schema = @Schema(implementation = ProblemResponse.class),
+                schema =
+                    @Schema(
+                        implementation =
+                            br.com.meunegocio360.core.shared.error.ProblemResponse.class),
                 examples =
                     @ExampleObject(
                         value = "{\"code\":\"CUSTOMER_DOCUMENT_DUPLICATE\",\"status\":409}"))),
     @ApiResponse(
         responseCode = "422",
-        description = "Não há empresa ativa.",
+        description = "COMPANY_NOT_ACTIVE",
         content =
             @Content(
                 mediaType = "application/problem+json",
-                schema = @Schema(implementation = ProblemResponse.class),
+                schema =
+                    @Schema(
+                        implementation =
+                            br.com.meunegocio360.core.shared.error.ProblemResponse.class),
                 examples =
                     @ExampleObject(value = "{\"code\":\"COMPANY_NOT_ACTIVE\",\"status\":422}")))
   })
   public ResponseEntity<ClienteResponse> cadastrar(@Valid @RequestBody ClienteRequest request) {
-    ClienteResponse cliente = clienteService.cadastrar(request);
-    URI location =
-        ServletUriComponentsBuilder.fromCurrentRequestUri()
-            .path("/{id}")
-            .buildAndExpand(cliente.id())
-            .toUri();
-    return ResponseEntity.created(location).body(cliente);
-  }
-
-  @GetMapping("/{id}")
-  @PreAuthorize("hasAnyRole('ADMIN', 'OPERADOR_COMERCIAL')")
-  @Operation(summary = "Consultar cliente da empresa ativa.")
-  @ApiResponses({
-    @ApiResponse(
-        responseCode = "200",
-        description = "Cliente encontrado.",
-        content = @Content(schema = @Schema(implementation = ClienteResponse.class))),
-    @ApiResponse(
-        responseCode = "403",
-        description = "Perfil sem permissão.",
-        content =
-            @Content(
-                mediaType = "application/problem+json",
-                schema = @Schema(implementation = ProblemResponse.class))),
-    @ApiResponse(
-        responseCode = "404",
-        description = "Cliente inexistente nesta empresa.",
-        content =
-            @Content(
-                mediaType = "application/problem+json",
-                schema = @Schema(implementation = ProblemResponse.class),
-                examples =
-                    @ExampleObject(value = "{\"code\":\"CUSTOMER_NOT_FOUND\",\"status\":404}")))
-  })
-  public ClienteResponse consultar(@PathVariable UUID id) {
-    return clienteService.consultar(id);
+    ClienteResponse resposta =
+        ClienteResponse.de(
+            clienteService.cadastrar(
+                request.tipoPessoa(),
+                request.nome(),
+                request.documento(),
+                request.email(),
+                request.telefone()));
+    return ResponseEntity.created(URI.create("/api/v1/clientes/" + resposta.id())).body(resposta);
   }
 
   @PutMapping("/{id}")
-  @PreAuthorize("hasAnyRole('ADMIN', 'OPERADOR_COMERCIAL')")
-  @Operation(summary = "Atualizar dados de cliente com controle otimista de versão.")
+  @Operation(summary = "Editar cliente com controle otimista de versão.")
   @ApiResponses({
     @ApiResponse(responseCode = "200", description = "Cliente atualizado."),
-    @ApiResponse(
-        responseCode = "400",
-        description = "Dados inválidos.",
-        content =
-            @Content(
-                mediaType = "application/problem+json",
-                schema = @Schema(implementation = ProblemResponse.class))),
-    @ApiResponse(
-        responseCode = "403",
-        description = "Perfil sem permissão.",
-        content =
-            @Content(
-                mediaType = "application/problem+json",
-                schema = @Schema(implementation = ProblemResponse.class))),
-    @ApiResponse(
-        responseCode = "404",
-        description = "Cliente inexistente nesta empresa.",
-        content =
-            @Content(
-                mediaType = "application/problem+json",
-                schema = @Schema(implementation = ProblemResponse.class))),
+    @ApiResponse(responseCode = "400", description = "VALIDATION_ERROR"),
+    @ApiResponse(responseCode = "403", description = "ACCESS_DENIED"),
+    @ApiResponse(responseCode = "404", description = "CUSTOMER_NOT_FOUND"),
     @ApiResponse(
         responseCode = "409",
-        description = "Documento duplicado ou versão desatualizada.",
-        content =
-            @Content(
-                mediaType = "application/problem+json",
-                schema = @Schema(implementation = ProblemResponse.class)))
+        description = "CUSTOMER_DOCUMENT_DUPLICATE ou VERSION_CONFLICT"),
+    @ApiResponse(responseCode = "422", description = "COMPANY_NOT_ACTIVE")
   })
   public ClienteResponse atualizar(
-      @PathVariable UUID id, @Valid @RequestBody AtualizarClienteRequest request) {
-    return clienteService.atualizar(id, request);
+      @PathVariable UUID id, @Valid @RequestBody ClienteAtualizacaoRequest request) {
+    return ClienteResponse.de(
+        clienteService.atualizar(
+            id,
+            request.tipoPessoa(),
+            request.nome(),
+            request.documento(),
+            request.email(),
+            request.telefone(),
+            request.versao()));
   }
 
   @PatchMapping("/{id}/situacao")
-  @PreAuthorize("hasAnyRole('ADMIN', 'OPERADOR_COMERCIAL')")
   @Operation(summary = "Inativar ou reativar cliente.")
   @ApiResponses({
-    @ApiResponse(responseCode = "200", description = "Situação atualizada."),
-    @ApiResponse(
-        responseCode = "403",
-        description = "Perfil sem permissão.",
-        content =
-            @Content(
-                mediaType = "application/problem+json",
-                schema = @Schema(implementation = ProblemResponse.class))),
-    @ApiResponse(
-        responseCode = "404",
-        description = "Cliente inexistente nesta empresa.",
-        content =
-            @Content(
-                mediaType = "application/problem+json",
-                schema = @Schema(implementation = ProblemResponse.class))),
-    @ApiResponse(
-        responseCode = "409",
-        description = "Versão desatualizada.",
-        content =
-            @Content(
-                mediaType = "application/problem+json",
-                schema = @Schema(implementation = ProblemResponse.class)))
+    @ApiResponse(responseCode = "200", description = "Situação do cliente atualizada."),
+    @ApiResponse(responseCode = "400", description = "VALIDATION_ERROR"),
+    @ApiResponse(responseCode = "403", description = "ACCESS_DENIED"),
+    @ApiResponse(responseCode = "404", description = "CUSTOMER_NOT_FOUND"),
+    @ApiResponse(responseCode = "409", description = "VERSION_CONFLICT"),
+    @ApiResponse(responseCode = "422", description = "COMPANY_NOT_ACTIVE")
   })
   public ClienteResponse alterarSituacao(
-      @PathVariable UUID id, @Valid @RequestBody AlterarSituacaoClienteRequest request) {
-    return clienteService.alterarSituacao(id, request);
+      @PathVariable UUID id, @Valid @RequestBody ClienteSituacaoRequest request) {
+    return ClienteResponse.de(
+        clienteService.alterarSituacao(id, request.ativo(), request.versao()));
   }
 
   @DeleteMapping("/{id}")
-  @PreAuthorize("hasAnyRole('ADMIN', 'OPERADOR_COMERCIAL')")
-  @Operation(summary = "Excluir cliente somente se nenhum vínculo histórico existir.")
+  @Operation(summary = "Excluir cliente somente se não houver vínculos.")
   @ApiResponses({
     @ApiResponse(responseCode = "204", description = "Cliente excluído."),
-    @ApiResponse(
-        responseCode = "403",
-        description = "Perfil sem permissão.",
-        content =
-            @Content(
-                mediaType = "application/problem+json",
-                schema = @Schema(implementation = ProblemResponse.class))),
-    @ApiResponse(
-        responseCode = "404",
-        description = "Cliente inexistente nesta empresa.",
-        content =
-            @Content(
-                mediaType = "application/problem+json",
-                schema = @Schema(implementation = ProblemResponse.class))),
-    @ApiResponse(
-        responseCode = "422",
-        description = "Cliente possui histórico e não pode ser excluído.",
-        content =
-            @Content(
-                mediaType = "application/problem+json",
-                schema = @Schema(implementation = ProblemResponse.class),
-                examples =
-                    @ExampleObject(value = "{\"code\":\"CUSTOMER_HAS_HISTORY\",\"status\":422}")))
+    @ApiResponse(responseCode = "403", description = "ACCESS_DENIED"),
+    @ApiResponse(responseCode = "404", description = "CUSTOMER_NOT_FOUND"),
+    @ApiResponse(responseCode = "422", description = "CUSTOMER_HAS_HISTORY ou COMPANY_NOT_ACTIVE")
   })
   public ResponseEntity<Void> excluir(@PathVariable UUID id) {
     clienteService.excluir(id);
-    return ResponseEntity.noContent().build();
+    return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
   }
 }

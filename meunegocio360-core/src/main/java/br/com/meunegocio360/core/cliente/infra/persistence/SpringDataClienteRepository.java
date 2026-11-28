@@ -13,25 +13,29 @@ public interface SpringDataClienteRepository extends JpaRepository<Cliente, UUID
 
   @Query(
       value =
-          "select c from Cliente c where c.empresaId = :empresaId "
-              + "and (:ativo is null or c.ativo = :ativo) "
-              + "and (:busca is null or lower(c.nome) like lower(concat('%', :busca, '%')) "
-              + "or (:buscaDocumento is not null and c.documento like concat('%', :buscaDocumento, '%')))",
+          """
+          select cliente from Cliente cliente
+          where cliente.empresaId = :empresaId
+            and (:ativo is null or cliente.ativo = :ativo)
+            and (:nome is null or cliente.nome like concat('%', :nome, '%')
+              or (:documento is not null and cliente.documento like concat('%', :documento, '%')))
+          """,
       countQuery =
-          "select count(c) from Cliente c where c.empresaId = :empresaId "
-              + "and (:ativo is null or c.ativo = :ativo) "
-              + "and (:busca is null or lower(c.nome) like lower(concat('%', :busca, '%')) "
-              + "or (:buscaDocumento is not null and c.documento like concat('%', :buscaDocumento, '%')))")
-  Page<Cliente> listar(
+          """
+          select count(cliente) from Cliente cliente
+          where cliente.empresaId = :empresaId
+            and (:ativo is null or cliente.ativo = :ativo)
+            and (:nome is null or cliente.nome like concat('%', :nome, '%')
+              or (:documento is not null and cliente.documento like concat('%', :documento, '%')))
+          """)
+  Page<Cliente> pesquisar(
       @Param("empresaId") UUID empresaId,
+      @Param("nome") String nome,
+      @Param("documento") String documento,
       @Param("ativo") Boolean ativo,
-      @Param("busca") String busca,
-      @Param("buscaDocumento") String buscaDocumento,
       Pageable pageable);
 
   Optional<Cliente> findByIdAndEmpresaId(UUID id, UUID empresaId);
 
-  Optional<Cliente> findByDocumentoAndEmpresaId(String documento, UUID empresaId);
-
-  Optional<Cliente> findByDocumentoAndEmpresaIdAndIdNot(String documento, UUID empresaId, UUID id);
+  boolean existsByEmpresaIdAndDocumento(UUID empresaId, String documento);
 }

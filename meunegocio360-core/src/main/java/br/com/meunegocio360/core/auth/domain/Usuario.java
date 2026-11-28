@@ -31,8 +31,8 @@ public class Usuario {
   private String senhaHash;
 
   @Enumerated(EnumType.STRING)
-  @Column(nullable = false, length = 20)
-  private Perfil perfil;
+  @Column(nullable = false, length = 30)
+  private PerfilUsuario perfil;
 
   @Column(nullable = false)
   private boolean ativo = true;
@@ -58,7 +58,7 @@ public class Usuario {
 
   protected Usuario() {}
 
-  public Usuario(String nome, String email, String senhaHash, Perfil perfil, Instant agora) {
+  public Usuario(String nome, String email, String senhaHash, PerfilUsuario perfil, Instant agora) {
     this.nome = nome;
     this.email = email.trim().toLowerCase(Locale.ROOT);
     this.senhaHash = senhaHash;
@@ -114,7 +114,7 @@ public class Usuario {
     return senhaHash;
   }
 
-  public Perfil getPerfil() {
+  public PerfilUsuario getPerfil() {
     return perfil;
   }
 

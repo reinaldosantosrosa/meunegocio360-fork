@@ -1,13 +1,8 @@
 package br.com.meunegocio360.core.empresa.application;
 
-import br.com.meunegocio360.core.empresa.api.AlterarSituacaoEmpresaRequest;
-import br.com.meunegocio360.core.empresa.api.AtualizarEmpresaRequest;
-import br.com.meunegocio360.core.empresa.api.CriarEmpresaRequest;
-import br.com.meunegocio360.core.empresa.api.EmpresaResponse;
-import br.com.meunegocio360.core.empresa.domain.ConflitoEmpresa;
 import br.com.meunegocio360.core.empresa.domain.Empresa;
 import br.com.meunegocio360.core.empresa.domain.EmpresaRepositorio;
-import br.com.meunegocio360.core.shared.error.ErroDeNegocio;
+import br.com.meunegocio360.core.empresa.domain.ErroEmpresa;
 import java.time.Clock;
 import java.util.UUID;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
@@ -26,166 +21,72 @@ public class EmpresaService {
   }
 
   @Transactional(readOnly = true)
-  public EmpresaResponse consultarAtiva() {
-    return empresaRepositorio
-        .buscarAtiva()
-        .map(EmpresaService::resposta)
-        .orElseThrow(
-            () ->
-                new ErroDeNegocio(
-                    404,
-                    "COMPANY_NOT_REGISTERED",
-                    "Empresa não cadastrada",
-                    "Nenhuma empresa ativa está cadastrada."));
+  public Empresa buscarAtiva() {
+    return empresaRepositorio.buscarAtiva().orElseThrow(ErroEmpresa::empresaNaoRegistrada);
   }
 
   @Transactional
-  public EmpresaResponse cadastrar(CriarEmpresaRequest request) {
-    if (empresaRepositorio.existeAtiva()) {
-      throw empresaAtiva();
+  public Empresa cadastrar(
+      String razaoSocial,
+      String nomeFantasia,
+      String cnpj,
+      String email,
+      String telefone,
+      String fusoHorario,
+      String moeda) {
+    if (empresaRepositorio.existePorCnpj(cnpj)) {
+      throw ErroEmpresa.cnpjDuplicado();
     }
-    if (empresaRepositorio.buscarPorCnpj(request.cnpj()).isPresent()) {
-      throw cnpjDuplicado();
+    if (empresaRepositorio.buscarAtiva().isPresent()) {
+      throw ErroEmpresa.empresaAtivaJaExiste();
     }
-
-    Empresa empresa =
+    return empresaRepositorio.salvarEAtualizar(
         new Empresa(
-            request.razaoSocial(),
-            request.nomeFantasia(),
-            request.cnpj(),
-            request.email(),
-            request.telefone(),
-            request.fusoHorario(),
-            request.moeda(),
-            clock.instant());
-    try {
-      return resposta(empresaRepositorio.salvar(empresa));
-    } catch (ConflitoEmpresa conflito) {
-      throw traduzir(conflito);
-    }
+            razaoSocial, nomeFantasia, cnpj, email, telefone, fusoHorario, moeda, clock.instant()));
   }
 
   @Transactional
-  public EmpresaResponse atualizar(UUID id, AtualizarEmpresaRequest request) {
-    Empresa empresa = buscarPorId(id);
-    validarVersao(empresa, request.versao());
-    validarCnpjDisponivel(request.cnpj(), id);
-
+  public Empresa atualizar(
+      UUID id,
+      long versao,
+      String razaoSocial,
+      String nomeFantasia,
+      String cnpj,
+      String email,
+      String telefone,
+      String fusoHorario,
+      String moeda) {
+    Empresa empresa =
+        empresaRepositorio.buscarPorId(id).orElseThrow(ErroEmpresa::empresaNaoEncontrada);
+    validarVersao(empresa, versao);
+    if (!empresa.getCnpj().equals(cnpj) && empresaRepositorio.existePorCnpj(cnpj)) {
+      throw ErroEmpresa.cnpjDuplicado();
+    }
     empresa.atualizar(
-        request.razaoSocial(),
-        request.nomeFantasia(),
-        request.cnpj(),
-        request.email(),
-        request.telefone(),
-        request.fusoHorario(),
-        request.moeda(),
-        clock.instant());
+        razaoSocial, nomeFantasia, cnpj, email, telefone, fusoHorario, moeda, clock.instant());
     return salvarComControleDeConcorrencia(empresa);
   }
 
   @Transactional
-  public EmpresaResponse alterarSituacao(UUID id, AlterarSituacaoEmpresaRequest request) {
-    Empresa empresa = buscarPorId(id);
-    validarVersao(empresa, request.versao());
-    boolean novaSituacao = request.ativa();
-
-    if (novaSituacao && !empresa.isAtiva()) {
-      boolean outraAtiva =
-          empresaRepositorio
-              .buscarAtiva()
-              .filter(ativa -> !ativa.getId().equals(empresa.getId()))
-              .isPresent();
-      if (outraAtiva) {
-        throw empresaAtiva();
-      }
-    }
-
-    empresa.alterarSituacao(novaSituacao, clock.instant());
+  public Empresa alterarSituacao(UUID id, boolean ativa, long versao) {
+    Empresa empresa =
+        empresaRepositorio.buscarPorId(id).orElseThrow(ErroEmpresa::empresaNaoEncontrada);
+    validarVersao(empresa, versao);
+    empresa.alterarSituacao(ativa, clock.instant());
     return salvarComControleDeConcorrencia(empresa);
   }
 
-  private Empresa buscarPorId(UUID id) {
-    return empresaRepositorio
-        .buscarPorId(id)
-        .orElseThrow(
-            () ->
-                new ErroDeNegocio(
-                    404,
-                    "COMPANY_NOT_FOUND",
-                    "Empresa não encontrada",
-                    "A empresa solicitada não existe."));
-  }
-
-  private void validarCnpjDisponivel(String cnpj, UUID id) {
-    empresaRepositorio
-        .buscarPorCnpj(cnpj)
-        .filter(empresa -> !empresa.getId().equals(id))
-        .ifPresent(
-            empresa -> {
-              throw cnpjDuplicado();
-            });
-  }
-
-  private EmpresaResponse salvarComControleDeConcorrencia(Empresa empresa) {
+  private Empresa salvarComControleDeConcorrencia(Empresa empresa) {
     try {
-      return resposta(empresaRepositorio.salvar(empresa));
-    } catch (ConflitoEmpresa conflito) {
-      throw traduzir(conflito);
+      return empresaRepositorio.salvarEAtualizar(empresa);
     } catch (ObjectOptimisticLockingFailureException exception) {
-      throw versaoDesatualizada();
+      throw ErroEmpresa.versaoConflitante();
     }
   }
 
-  private static void validarVersao(Empresa empresa, long versaoRecebida) {
-    if (empresa.getVersao() != versaoRecebida) {
-      throw versaoDesatualizada();
+  private static void validarVersao(Empresa empresa, long versao) {
+    if (empresa.getVersao() != versao) {
+      throw ErroEmpresa.versaoConflitante();
     }
-  }
-
-  private static ErroDeNegocio traduzir(ConflitoEmpresa conflito) {
-    return switch (conflito.getTipo()) {
-      case CNPJ_DUPLICADO -> cnpjDuplicado();
-      case EMPRESA_ATIVA -> empresaAtiva();
-    };
-  }
-
-  private static ErroDeNegocio cnpjDuplicado() {
-    return new ErroDeNegocio(
-        409,
-        "COMPANY_CNPJ_DUPLICATE",
-        "CNPJ já cadastrado",
-        "Já existe uma empresa cadastrada com este CNPJ.");
-  }
-
-  private static ErroDeNegocio empresaAtiva() {
-    return new ErroDeNegocio(
-        409,
-        "COMPANY_ALREADY_ACTIVE",
-        "Já existe uma empresa ativa",
-        "Inative a empresa atual antes de cadastrar ou reativar outra.");
-  }
-
-  private static ErroDeNegocio versaoDesatualizada() {
-    return new ErroDeNegocio(
-        409,
-        "VERSION_CONFLICT",
-        "Conflito de versão",
-        "A empresa foi alterada por outra operação. Consulte os dados atuais e tente novamente.");
-  }
-
-  private static EmpresaResponse resposta(Empresa empresa) {
-    return new EmpresaResponse(
-        empresa.getId(),
-        empresa.getRazaoSocial(),
-        empresa.getNomeFantasia(),
-        empresa.getCnpj(),
-        empresa.getEmail(),
-        empresa.getTelefone(),
-        empresa.getFusoHorario(),
-        empresa.getMoeda(),
-        empresa.isAtiva(),
-        empresa.getCriadoEm(),
-        empresa.getAtualizadoEm(),
-        empresa.getVersao());
   }
 }

@@ -1,6 +1,8 @@
 package br.com.meunegocio360.core.shared.error;
 
 import br.com.meunegocio360.core.auth.api.RefreshCookie;
+import br.com.meunegocio360.core.cliente.domain.ErroCliente;
+import br.com.meunegocio360.core.empresa.domain.ErroEmpresa;
 import jakarta.servlet.http.HttpServletRequest;
 import java.net.URI;
 import java.util.List;
@@ -58,23 +60,23 @@ public class ProblemAdvice {
         HttpStatus.valueOf(erro.getStatus()));
   }
 
-  @ExceptionHandler(ErroDeNegocio.class)
-  public ResponseEntity<ProblemResponse> tratarRegraDeNegocio(
-      ErroDeNegocio erro, HttpServletRequest request) {
+  @ExceptionHandler(ErroEmpresa.class)
+  public ResponseEntity<ProblemResponse> tratarEmpresa(
+      ErroEmpresa erro, HttpServletRequest request) {
     return resposta(
         request, erro.getStatus(), erro.getCode(), erro.getTitle(), erro.getMessage(), List.of());
   }
 
-  @ExceptionHandler(AccessDeniedException.class)
-  public ResponseEntity<ProblemResponse> tratarAcessoNegado(
-      AccessDeniedException erro, HttpServletRequest request) {
+  @ExceptionHandler(ErroCliente.class)
+  public ResponseEntity<ProblemResponse> tratarCliente(
+      ErroCliente erro, HttpServletRequest request) {
+    List<ProblemResponse.FieldValidationError> errors =
+        erro.getField() == null
+            ? List.of()
+            : List.of(
+                new ProblemResponse.FieldValidationError(erro.getField(), erro.getFieldMessage()));
     return resposta(
-        request,
-        403,
-        "ACCESS_DENIED",
-        "Acesso negado",
-        "Você não tem permissão para executar esta operação.",
-        List.of());
+        request, erro.getStatus(), erro.getCode(), erro.getTitle(), erro.getMessage(), errors);
   }
 
   @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -104,7 +106,7 @@ public class ProblemAdvice {
   }
 
   @ExceptionHandler(MethodArgumentTypeMismatchException.class)
-  public ResponseEntity<ProblemResponse> tratarTipoInvalido(
+  public ResponseEntity<ProblemResponse> tratarParametroInvalido(
       MethodArgumentTypeMismatchException erro, HttpServletRequest request) {
     return resposta(
         request,
@@ -113,8 +115,19 @@ public class ProblemAdvice {
         "Dados inválidos",
         "Um ou mais campos são inválidos.",
         List.of(
-            new ProblemResponse.FieldValidationError(
-                erro.getName(), "está em um formato inválido")));
+            new ProblemResponse.FieldValidationError(erro.getName(), "contém um valor inválido")));
+  }
+
+  @ExceptionHandler(AccessDeniedException.class)
+  public ResponseEntity<ProblemResponse> tratarAcessoNegado(
+      AccessDeniedException erro, HttpServletRequest request) {
+    return resposta(
+        request,
+        403,
+        "ACCESS_DENIED",
+        "Acesso negado",
+        "Você não tem permissão para acessar este recurso.",
+        List.of());
   }
 
   @ExceptionHandler(Exception.class)

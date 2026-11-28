@@ -9,7 +9,5 @@ public interface SpringDataEmpresaRepository extends JpaRepository<Empresa, UUID
 
   Optional<Empresa> findFirstByAtivaTrue();
 
-  boolean existsByAtivaTrue();
-
-  Optional<Empresa> findByCnpj(String cnpj);
+  boolean existsByCnpj(String cnpj);
 }
