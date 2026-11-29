@@ -11,5 +11,7 @@ public interface EmpresaRepositorio {
 
   boolean existePorCnpj(String cnpj);
 
-  Empresa salvarEAtualizar(Empresa empresa);
+  PaginaEmpresas listarInativas(int page, int size);
+
+  Empresa salvar(Empresa empresa);
 }
