@@ -1,20 +1,19 @@
 package br.com.meunegocio360.core.cliente.application;
 
-import br.com.meunegocio360.core.cliente.api.AlterarSituacaoClienteRequest;
-import br.com.meunegocio360.core.cliente.api.AtualizarClienteRequest;
-import br.com.meunegocio360.core.cliente.api.ClienteRequest;
-import br.com.meunegocio360.core.cliente.api.ClienteResponse;
-import br.com.meunegocio360.core.cliente.api.PaginaResponse;
+import br.com.meunegocio360.core.cliente.domain.CampoOrdenacaoCliente;
 import br.com.meunegocio360.core.cliente.domain.Cliente;
 import br.com.meunegocio360.core.cliente.domain.ClienteRepositorio;
-import br.com.meunegocio360.core.cliente.domain.ConflitoCliente;
+import br.com.meunegocio360.core.cliente.domain.DirecaoOrdenacao;
+import br.com.meunegocio360.core.cliente.domain.ErroCliente;
 import br.com.meunegocio360.core.cliente.domain.PaginaClientes;
 import br.com.meunegocio360.core.cliente.domain.SituacaoCliente;
+import br.com.meunegocio360.core.cliente.domain.TipoPessoa;
 import br.com.meunegocio360.core.cliente.domain.VerificadorVinculoCliente;
 import br.com.meunegocio360.core.empresa.application.EmpresaAtiva;
-import br.com.meunegocio360.core.shared.error.ErroDeNegocio;
+import br.com.meunegocio360.core.shared.validation.DocumentoBrasil;
 import java.time.Clock;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
@@ -23,7 +22,9 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class ClienteService {
 
-  private static final String DOCUMENT_DUPLICATE_CODE = "CUSTOMER_DOCUMENT_DUPLICATE";
+  private static final int TAMANHO_PADRAO = 20;
+  private static final int TAMANHO_MAXIMO = 100;
+
   private final ClienteRepositorio clienteRepositorio;
   private final EmpresaAtiva empresaAtiva;
   private final List<VerificadorVinculoCliente> verificadoresVinculo;
@@ -41,74 +42,102 @@ public class ClienteService {
   }
 
   @Transactional(readOnly = true)
-  public PaginaResponse<ClienteResponse> listar(
-      String q, SituacaoCliente situacao, int page, int size, String sort) {
-    validarPaginacao(page, size, sort);
-    String busca = normalizarBusca(q);
-    String buscaDocumento = digitosOuNulo(busca);
-    PaginaClientes resultado =
-        clienteRepositorio.listar(
-            empresaAtiva.obterId(), situacao, busca, buscaDocumento, page, size, sort);
-    return new PaginaResponse<>(
-        resultado.content().stream().map(ClienteService::resposta).toList(),
-        resultado.page(),
-        resultado.size(),
-        resultado.totalElements(),
-        resultado.totalPages());
-  }
-
-  @Transactional
-  public ClienteResponse cadastrar(ClienteRequest request) {
+  public ResultadoBuscaClientes pesquisar(
+      String q, String situacao, String pagina, String tamanho, String sort) {
     UUID empresaId = empresaAtiva.obterId();
-    String documento = normalizarDocumento(request.documento());
-    if (clienteRepositorio.buscarPorDocumentoEEmpresa(documento, empresaId).isPresent()) {
-      throw documentoDuplicado();
+    int paginaValidada = inteiro(pagina, "page");
+    int tamanhoValidado = inteiro(tamanho, "size");
+    if (paginaValidada < 0) {
+      throw ErroCliente.parametroInvalido("page", "deve ser maior ou igual a zero");
+    }
+    if (tamanhoValidado < 1 || tamanhoValidado > TAMANHO_MAXIMO) {
+      throw ErroCliente.parametroInvalido("size", "deve estar entre 1 e 100");
     }
 
-    Cliente cliente =
-        new Cliente(
+    Ordenacao ordenacao = ordenar(sort);
+    Boolean ativo = situacao(situacao);
+    String busca = q == null ? null : q.trim();
+    if (busca != null && busca.isEmpty()) {
+      busca = null;
+    }
+    String documento = busca == null ? null : busca.replaceAll("\\D", "");
+    if (documento != null && documento.isEmpty()) {
+      documento = null;
+    }
+
+    PaginaClientes resultado =
+        clienteRepositorio.pesquisar(
             empresaId,
-            request.tipoPessoa(),
-            request.nome(),
+            busca,
             documento,
-            request.email(),
-            request.telefone(),
-            clock.instant());
-    return salvar(cliente);
+            ativo,
+            paginaValidada,
+            tamanhoValidado,
+            ordenacao.campo(),
+            ordenacao.direcao());
+    int totalPages =
+        resultado.totalElements() == 0
+            ? 0
+            : (int)
+                Math.min(Integer.MAX_VALUE, (resultado.totalElements() - 1) / tamanhoValidado + 1);
+    return new ResultadoBuscaClientes(
+        resultado.clientes(),
+        paginaValidada,
+        tamanhoValidado,
+        resultado.totalElements(),
+        totalPages);
   }
 
   @Transactional(readOnly = true)
-  public ClienteResponse consultar(UUID id) {
-    return resposta(buscarPorIdEEmpresa(id, empresaAtiva.obterId()));
+  public Cliente buscar(UUID id) {
+    return clienteRepositorio
+        .buscarPorIdEEmpresa(id, empresaAtiva.obterId())
+        .orElseThrow(ErroCliente::clienteNaoEncontrado);
   }
 
   @Transactional
-  public ClienteResponse atualizar(UUID id, AtualizarClienteRequest request) {
+  public Cliente cadastrar(
+      TipoPessoa tipoPessoa, String nome, String documento, String email, String telefone) {
     UUID empresaId = empresaAtiva.obterId();
-    Cliente cliente = buscarPorIdEEmpresa(id, empresaId);
-    validarVersao(cliente, request.versao());
-    String documento = normalizarDocumento(request.documento());
-    clienteRepositorio
-        .buscarPorDocumentoEEmpresaExcetoId(documento, empresaId, id)
-        .ifPresent(ClienteService::lancarDocumentoDuplicado);
-
-    cliente.atualizar(
-        request.tipoPessoa(),
-        request.nome(),
-        documento,
-        request.email(),
-        request.telefone(),
-        clock.instant());
-    return salvar(cliente);
+    String documentoNormalizado = DocumentoBrasil.normalizar(documento);
+    if (clienteRepositorio.existePorEmpresaEDocumento(empresaId, documentoNormalizado)) {
+      throw ErroCliente.documentoDuplicado();
+    }
+    return clienteRepositorio.salvarEAtualizar(
+        new Cliente(
+            empresaId, tipoPessoa, nome, documentoNormalizado, email, telefone, clock.instant()));
   }
 
   @Transactional
-  public ClienteResponse alterarSituacao(UUID id, AlterarSituacaoClienteRequest request) {
-    UUID empresaId = empresaAtiva.obterId();
-    Cliente cliente = buscarPorIdEEmpresa(id, empresaId);
-    validarVersao(cliente, request.versao());
-    cliente.alterarSituacao(request.ativo(), clock.instant());
-    return salvar(cliente);
+  public Cliente atualizar(
+      UUID id,
+      TipoPessoa tipoPessoa,
+      String nome,
+      String documento,
+      String email,
+      String telefone,
+      long versao) {
+    Cliente cliente = buscarPorIdEEmpresaAtiva(id);
+    validarVersao(cliente, versao);
+    String documentoNormalizado = DocumentoBrasil.normalizar(documento);
+    if (!cliente.getDocumento().equals(documentoNormalizado)
+        && clienteRepositorio.existePorEmpresaEDocumento(
+            cliente.getEmpresaId(), documentoNormalizado)) {
+      throw ErroCliente.documentoDuplicado();
+    }
+    cliente.atualizar(tipoPessoa, nome, documentoNormalizado, email, telefone, clock.instant());
+    return salvarComControleDeConcorrencia(cliente);
+  }
+
+  @Transactional
+  public Cliente alterarSituacao(UUID id, boolean ativo, long versao) {
+    Cliente cliente = buscarPorIdEEmpresaAtiva(id);
+    validarVersao(cliente, versao);
+    if (cliente.isAtivo() == ativo) {
+      return cliente;
+    }
+    cliente.alterarSituacao(ativo, clock.instant());
+    return salvarComControleDeConcorrencia(cliente);
   }
 
   @Transactional
@@ -124,101 +153,70 @@ public class ClienteService {
     clienteRepositorio.excluir(cliente);
   }
 
-  private ClienteResponse salvar(Cliente cliente) {
-    try {
-      return resposta(clienteRepositorio.salvar(cliente));
-    } catch (ConflitoCliente conflito) {
-      throw documentoDuplicado();
-    } catch (ObjectOptimisticLockingFailureException conflito) {
-      throw versaoDesatualizada();
-    }
-  }
-
-  private Cliente buscarPorIdEEmpresa(UUID id, UUID empresaId) {
+  private Cliente buscarPorIdEEmpresaAtiva(UUID id) {
     return clienteRepositorio
-        .buscarPorIdEEmpresa(id, empresaId)
-        .orElseThrow(
-            () ->
-                new ErroDeNegocio(
-                    404,
-                    "CUSTOMER_NOT_FOUND",
-                    "Cliente não encontrado",
-                    "O cliente não existe na empresa ativa."));
+        .buscarPorIdEEmpresa(id, empresaAtiva.obterId())
+        .orElseThrow(ErroCliente::clienteNaoEncontrado);
   }
 
-  private static void validarVersao(Cliente cliente, long versaoRecebida) {
-    if (cliente.getVersao() != versaoRecebida) {
-      throw versaoDesatualizada();
+  private Cliente salvarComControleDeConcorrencia(Cliente cliente) {
+    try {
+      return clienteRepositorio.salvarEAtualizar(cliente);
+    } catch (ObjectOptimisticLockingFailureException exception) {
+      throw ErroCliente.versaoConflitante();
     }
   }
 
-  private static void validarPaginacao(int page, int size, String sort) {
-    if (page < 0 || size < 1 || size > 100) {
-      throw new ErroDeNegocio(
-          400,
-          "VALIDATION_ERROR",
-          "Dados inválidos",
-          "page deve ser maior ou igual a 0 e size deve estar entre 1 e 100.");
-    }
-    if (!"nome".equals(sort) && !"criadoEm".equals(sort)) {
-      throw new ErroDeNegocio(
-          400,
-          "VALIDATION_ERROR",
-          "Dados inválidos",
-          "sort deve ser um dos campos permitidos: nome, criadoEm.");
+  private static int inteiro(String valor, String campo) {
+    try {
+      return Integer.parseInt(valor);
+    } catch (NumberFormatException exception) {
+      throw ErroCliente.parametroInvalido(campo, "deve ser um número inteiro válido");
     }
   }
 
-  private static String normalizarBusca(String q) {
-    if (q == null || q.isBlank()) {
-      return null;
+  private static Boolean situacao(String valor) {
+    try {
+      return switch (SituacaoCliente.valueOf(valor.toUpperCase(Locale.ROOT))) {
+        case ATIVO -> true;
+        case INATIVO -> false;
+        case TODOS -> null;
+      };
+    } catch (IllegalArgumentException exception) {
+      throw ErroCliente.parametroInvalido("situacao", "deve ser ATIVO, INATIVO ou TODOS");
     }
-    return q.trim();
   }
 
-  private static String digitosOuNulo(String value) {
-    if (value == null) {
-      return null;
+  private static Ordenacao ordenar(String valor) {
+    String[] partes = valor.split(",", -1);
+    if (partes.length < 1 || partes.length > 2) {
+      throw ErroCliente.parametroInvalido(
+          "sort", "deve ser nome ou criadoEm, opcionalmente com direção");
     }
-    String digitos = value.replaceAll("\\D", "");
-    return digitos.isEmpty() ? null : digitos;
+    CampoOrdenacaoCliente campo =
+        switch (partes[0].trim()) {
+          case "nome" -> CampoOrdenacaoCliente.NOME;
+          case "criadoEm" -> CampoOrdenacaoCliente.CRIADO_EM;
+          default -> throw ErroCliente.parametroInvalido("sort", "só aceita nome ou criadoEm");
+        };
+    DirecaoOrdenacao direcao;
+    if (partes.length == 1 || partes[1].isBlank()) {
+      direcao = DirecaoOrdenacao.ASC;
+    } else {
+      try {
+        direcao = DirecaoOrdenacao.valueOf(partes[1].trim().toUpperCase(Locale.ROOT));
+      } catch (IllegalArgumentException exception) {
+        throw ErroCliente.parametroInvalido("sort", "a direção deve ser asc ou desc");
+      }
+    }
+    return new Ordenacao(campo, direcao);
   }
 
-  private static String normalizarDocumento(String documento) {
-    return documento.replaceAll("\\D", "");
+  private static void validarVersao(Cliente cliente, long versao) {
+    if (cliente.getVersao() != versao) {
+      throw ErroCliente.versaoConflitante();
+    }
   }
 
-  private static void lancarDocumentoDuplicado(Cliente cliente) {
-    throw documentoDuplicado();
-  }
-
-  private static ErroDeNegocio documentoDuplicado() {
-    return new ErroDeNegocio(
-        409,
-        DOCUMENT_DUPLICATE_CODE,
-        "Documento já cadastrado",
-        "Já existe um cliente com este documento nesta empresa; ele pode estar inativo.");
-  }
-
-  private static ErroDeNegocio versaoDesatualizada() {
-    return new ErroDeNegocio(
-        409,
-        "VERSION_CONFLICT",
-        "Conflito de versão",
-        "O cliente foi alterado por outra operação. Consulte os dados atuais e tente novamente.");
-  }
-
-  private static ClienteResponse resposta(Cliente cliente) {
-    return new ClienteResponse(
-        cliente.getId(),
-        cliente.getTipoPessoa(),
-        cliente.getNome(),
-        cliente.getDocumento(),
-        cliente.getEmail(),
-        cliente.getTelefone(),
-        cliente.isAtivo(),
-        cliente.getCriadoEm(),
-        cliente.getAtualizadoEm(),
-        cliente.getVersao());
-  }
+  private record Ordenacao(CampoOrdenacaoCliente campo, DirecaoOrdenacao direcao) {}
 }

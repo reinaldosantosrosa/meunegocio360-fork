@@ -1,5 +1,6 @@
 package br.com.meunegocio360.core.empresa.api;
 
+import br.com.meunegocio360.core.empresa.domain.Empresa;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -15,4 +16,21 @@ public record EmpresaResponse(
     boolean ativa,
     Instant criadoEm,
     Instant atualizadoEm,
-    long versao) {}
+    long versao) {
+
+  public static EmpresaResponse de(Empresa empresa) {
+    return new EmpresaResponse(
+        empresa.getId(),
+        empresa.getRazaoSocial(),
+        empresa.getNomeFantasia(),
+        empresa.getCnpj(),
+        empresa.getEmail(),
+        empresa.getTelefone(),
+        empresa.getFusoHorario(),
+        empresa.getMoeda(),
+        empresa.isAtiva(),
+        empresa.getCriadoEm(),
+        empresa.getAtualizadoEm(),
+        empresa.getVersao());
+  }
+}

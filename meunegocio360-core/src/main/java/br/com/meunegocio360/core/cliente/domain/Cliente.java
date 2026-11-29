@@ -68,7 +68,6 @@ public class Cliente {
     this.documento = documento;
     this.email = email;
     this.telefone = telefone;
-    this.ativo = true;
     this.criadoEm = agora;
     this.atualizadoEm = agora;
   }
