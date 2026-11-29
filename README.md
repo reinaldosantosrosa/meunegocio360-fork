@@ -172,7 +172,7 @@ Scripts de teste serão acrescentados na fase de testes (ver [Contribuições](#
 
 ### Verificação manual da autenticação no Postman (RF-BE-001)
 
-1. Copie `.env.example` para `.env` e preencha `DB_PASSWORD`, `MYSQL_ROOT_PASSWORD`, `JWT_SECRET` (ao menos 32 bytes) e as senhas `SEED_*` (8 a 72 caracteres). Para testar por HTTP local, configure `APP_AUTH_COOKIE_SECURE=false`; essa opção só é permitida no perfil `dev`.
+1. Copie `.env.example` para `.env` e preencha `DB_PASSWORD`, `MYSQL_ROOT_PASSWORD`, `JWT_SECRET` (ao menos 32 bytes) e as três senhas `SEED_*` (8 a 72 caracteres). Para testar por HTTP local, configure `APP_AUTH_COOKIE_SECURE=false`; essa opção só é permitida no perfil `dev`.
 2. Execute `docker compose up -d` e inicie o backend com o perfil `dev`. Crie um ambiente Postman com `baseUrl=http://localhost:8080` e `accessToken` vazio.
 3. Envie `POST {{baseUrl}}/api/v1/auth/login`, com `Content-Type: application/json` e corpo `{"email":"admin@meunegocio360.com.br","senha":"{{senhaAdmin}}"}`. Guarde a senha de seed em variável local/secret do Postman. Verifique `200`, `tokenType`, `expiresIn` e `usuario`; o `accessToken` deve ser salvo na variável de ambiente. O refresh deve aparecer somente no cookie `mn360_refresh`.
 4. Envie `GET {{baseUrl}}/api/v1/auth/me`; na aba **Authorization**, escolha autenticação por token e informe `{{accessToken}}`. Espere `200` e os mesmos dados de `usuario`. Sem autenticação, espere `401`, `WWW-Authenticate` e `application/problem+json`.
@@ -189,46 +189,32 @@ if (pm.response.code === 200) {
 }
 ```
 
-### Cadastro de empresa no Postman (RF-BE-002)
+### Verificação manual da empresa no Postman (RF-BE-002)
 
-Use um banco de desenvolvimento com as migrations V1–V4 aplicadas e sem empresa ativa. O seed `dev` disponibiliza as contas `admin@meunegocio360.com.br`, `usuario@meunegocio360.com.br` (`OPERADOR_COMERCIAL`) e `financeiro@meunegocio360.com.br` (`OPERADOR_FINANCEIRO`); senhas são as variáveis secretas `SEED_ADMIN_SENHA`, `SEED_USUARIO_SENHA` e `SEED_FINANCEIRO_SENHA` do `.env`. Não inclua senhas em exemplos ou coleções compartilhadas.
+Use um ambiente com `baseUrl`, as três senhas de seed armazenadas como variáveis locais/secret, `accessToken` e `empresaId`. Faça login novamente ao trocar de perfil. A migration cria apenas a estrutura: nenhum registro de empresa é criado pelo seed.
 
-Configure no ambiente Postman `baseUrl=http://localhost:8080`. Para cada fluxo, obtenha um token usando `POST {{baseUrl}}/api/v1/auth/login` com o e-mail e a senha daquele perfil; nas chamadas seguintes, envie a variável `{{accessToken}}` no cabeçalho de autorização como token JWT. As requisições de escrita usam este corpo válido:
+1. **ADMIN:** faça login como `admin@meunegocio360.com.br` e envie `POST {{baseUrl}}/api/v1/empresa` com `Authorization: Bearer {{accessToken}}`:
+   ```json
+   {
+     "razaoSocial": "Comércio Exemplo Ltda",
+     "cnpj": "11222333000181"
+   }
+   ```
+   Espere `201`, `Location`, `ativa: true`, `fusoHorario: "America/Sao_Paulo"` e `moeda: "BRL"`. Salve `id` e `versao` para as próximas requisições. Confira `GET {{baseUrl}}/api/v1/empresa` com `200`.
+2. **OPERADOR_COMERCIAL:** faça login como `usuario@meunegocio360.com.br`. `GET /api/v1/empresa` deve retornar `200`; tente `PATCH /api/v1/empresa/{{empresaId}}/situacao` com `{"ativa":false,"versao":{{versao}}}` e espere `403`, `code: "ACCESS_DENIED"`.
+3. **OPERADOR_FINANCEIRO:** faça login como `financeiro@meunegocio360.com.br`. `GET /api/v1/empresa` deve retornar `200`; tente o mesmo `PATCH` e espere `403`, `code: "ACCESS_DENIED"`.
 
-```json
-{
-  "razaoSocial": "Comércio Exemplo Ltda",
-  "cnpj": "11222333000181"
-}
-```
+Como verificações adicionais do RF-BE-002, com ADMIN teste CNPJ inválido (`400`, `VALIDATION_ERROR`), cadastro com outro CNPJ enquanto já há empresa ativa (`409`, `COMPANY_ALREADY_ACTIVE`), inativação (`200`) e consulta sem empresa ativa (`404`, `COMPANY_NOT_REGISTERED`). Todas as chamadas protegidas sem token devem retornar `401`.
 
-1. **ADMIN — cadastro e ciclo de vida:** `GET /api/v1/empresa` deve iniciar com `404 COMPANY_NOT_REGISTERED`. Antes do cadastro válido, envie o corpo com CNPJ `11222333000180`; espere `400 VALIDATION_ERROR`, com erro no campo `cnpj`. Envie `POST /api/v1/empresa` com o corpo acima e espere `201`, `Location`, `ativa: true`, `fusoHorario: "America/Sao_Paulo"` e `moeda: "BRL"`. Salve o `id` e `versao` da resposta. Enquanto a primeira empresa estiver ativa, tente cadastrar outra com CNPJ válido `11444777000161`; espere `409 COMPANY_ALREADY_ACTIVE`. `GET` deve retornar `200`. Envie `PUT /api/v1/empresa/{{empresaId}}` com os campos do cadastro, `nomeFantasia` atualizado e a versão atual; espere `200` e incremento de `versao`. Repita com a versão antiga para confirmar `409 VERSION_CONFLICT`. Envie `PATCH /api/v1/empresa/{{empresaId}}/situacao` com `{"ativa":false,"versao":<versao-atual>}`; espere `200` e depois `GET` com `404 COMPANY_NOT_REGISTERED`. Tente cadastrar outra vez com o CNPJ da empresa inativa e espere `409 COMPANY_CNPJ_DUPLICATE`. Cadastre então a segunda empresa com CNPJ `11444777000161`; espere `201`. Tente reativar a primeira enquanto a segunda está ativa e espere `409 COMPANY_ALREADY_ACTIVE`. Por fim, inative a segunda e reative a primeira usando as versões retornadas; confirme `200` e deixe a primeira ativa para os testes seguintes.
-2. **OPERADOR_COMERCIAL — consulta sem escrita:** faça login como `usuario@meunegocio360.com.br`; `GET /api/v1/empresa` deve retornar `200`. Envie um `POST /api/v1/empresa` com o corpo válido acima; espere `403 ACCESS_DENIED`.
-3. **OPERADOR_FINANCEIRO — consulta sem escrita:** faça login como `financeiro@meunegocio360.com.br`; `GET /api/v1/empresa` deve retornar `200`. Envie `PATCH /api/v1/empresa/{{empresaId}}/situacao` com `{"ativa":false,"versao":0}`; espere `403 ACCESS_DENIED`.
+### Verificação manual de clientes no Postman (RF-BE-003)
 
-Os erros usam `application/problem+json`. Não limpe volumes de banco com dados que precisem ser preservados; prepare um banco de desenvolvimento sem empresa ativa para o primeiro fluxo.
+Use uma empresa ativa, as variáveis `baseUrl` e `accessToken`, e faça login novamente para trocar de perfil. Os três cenários abaixo verificam a matriz de autorização:
 
-### Cadastro de clientes no Postman (RF-BE-003)
+1. **ADMIN:** `POST {{baseUrl}}/api/v1/clientes` com `{"tipoPessoa":"FISICA","nome":"Maria da Silva","documento":"529.982.247-25"}` deve retornar `201`, `Location` e o documento normalizado como `52998224725`. Guarde o `id`; consulte `GET /api/v1/clientes?q=529.982&page=0&size=20&sort=nome` e confira a estrutura paginada.
+2. **OPERADOR_COMERCIAL:** faça login como `usuario@meunegocio360.com.br`; `GET /api/v1/clientes` deve responder `200`. Atualize, inative/reative ou exclua o cliente criado como ADMIN; as operações permitidas devem respeitar `versao`.
+3. **OPERADOR_FINANCEIRO:** faça login como `financeiro@meunegocio360.com.br`; `GET /api/v1/clientes` deve responder `403` com `code: "ACCESS_DENIED"`.
 
-Pré-requisitos: migrations V1–V5 aplicadas, empresa ativa cadastrada, aplicação em `dev` e Postman com `baseUrl=http://localhost:8080`. Para cada fluxo, autentique-se por `POST {{baseUrl}}/api/v1/auth/login` com a conta daquele perfil e envie o `accessToken` no cabeçalho Bearer. Use as senhas configuradas nas variáveis locais de ambiente; não as salve em coleções compartilhadas. A empresa nunca é informada no corpo: a API sempre usa a empresa ativa.
-
-Corpo de exemplo para cadastro:
-
-```json
-{
-  "tipoPessoa": "FISICA",
-  "nome": "Maria da Silva",
-  "documento": "529.982.247-25",
-  "email": "maria@exemplo.com.br",
-  "telefone": "11987654321"
-}
-```
-
-1. **ADMIN — cadastro, edição e unicidade:** envie `POST {{baseUrl}}/api/v1/clientes` com o corpo acima. Espere `201`, `Location`, `documento: "52998224725"`, `ativo: true` e guarde `id`/`versao`. Consulte `GET /api/v1/clientes/{{clienteId}}` e confirme `200`. Tente cadastrar o mesmo documento novamente, inclusive sem máscara; espere `409 CUSTOMER_DOCUMENT_DUPLICATE`. Envie `PUT /api/v1/clientes/{{clienteId}}` com todos os campos, novo telefone e a versão atual; espere `200` e `versao` incrementada. Repita usando a versão anterior para obter `409 VERSION_CONFLICT`. Exclua com `DELETE /api/v1/clientes/{{clienteId}}`; como não há vínculo de venda/OS nesta fase, espere `204`, seguido de `404 CUSTOMER_NOT_FOUND` na consulta.
-2. **OPERADOR_COMERCIAL — busca e situação:** autentique-se como `usuario@meunegocio360.com.br` e cadastre outro cliente com `POST /api/v1/clientes` usando CPF válido `111.444.777-35` (pode enviar `11144477735`, com ou sem máscara). Confirme `201`. Liste `GET /api/v1/clientes?q=111.444&situacao=ATIVO&page=0&size=20&sort=nome`; espere a página padrão (`content`, `page`, `size`, `totalElements`, `totalPages`) e o cliente. Envie `PATCH /api/v1/clientes/{{clienteId}}/situacao` com `{"ativo":false,"versao":0}`; espere `200` e confirme que ele não aparece na listagem padrão, mas aparece em `GET /api/v1/clientes?situacao=TODOS`. Reative com `{"ativo":true,"versao":<versao-atual>}` e confirme `200`.
-3. **OPERADOR_FINANCEIRO — acesso negado:** autentique-se como `financeiro@meunegocio360.com.br` e envie `GET {{baseUrl}}/api/v1/clientes`; espere `403`, `code: "ACCESS_DENIED"` e `Content-Type: application/problem+json`.
-
-Para validar a exigência de empresa ativa em ambiente de desenvolvimento, inative temporariamente a empresa pelo endpoint de RF-BE-002 e tente cadastrar cliente: a resposta esperada é `422 COMPANY_NOT_ACTIVE`. Reative a empresa antes de continuar os fluxos acima. A exclusão com histórico será exercitada quando existirem vínculos de vendas ou OS; até lá, a interface de verificação de vínculos permite integração sem acoplar features.
+Verificações adicionais: documento inválido ou incompatível com `tipoPessoa` retorna `400` (`VALIDATION_ERROR`); duplicidade de documento retorna `409` (`CUSTOMER_DOCUMENT_DUPLICATE`); cliente fora da empresa ativa retorna `404` (`CUSTOMER_NOT_FOUND`); sem empresa ativa a operação retorna `422` (`COMPANY_NOT_ACTIVE`). A exclusão com histórico pode ser exercitada quando uma feature registrar um `VerificadorVinculoCliente`.
 
 ### Catálogo de produtos e serviços no Postman (RF-BE-005)
 

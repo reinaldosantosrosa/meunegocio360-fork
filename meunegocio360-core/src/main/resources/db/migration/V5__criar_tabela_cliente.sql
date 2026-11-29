@@ -11,8 +11,8 @@ CREATE TABLE cliente (
     atualizado_em DATETIME(6) NOT NULL,
     versao BIGINT NOT NULL DEFAULT 0,
     CONSTRAINT pk_cliente PRIMARY KEY (id),
-    CONSTRAINT fk_cliente_empresa FOREIGN KEY (empresa_id) REFERENCES empresa (id),
     CONSTRAINT uk_cliente_empresa_documento UNIQUE (empresa_id, documento),
+    CONSTRAINT fk_cliente_empresa FOREIGN KEY (empresa_id) REFERENCES empresa (id),
     INDEX idx_cliente_empresa_nome (empresa_id, nome),
     INDEX idx_cliente_empresa_ativo (empresa_id, ativo)
 );

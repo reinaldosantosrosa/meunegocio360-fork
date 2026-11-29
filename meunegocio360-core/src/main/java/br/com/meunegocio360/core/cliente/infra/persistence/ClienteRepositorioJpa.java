@@ -1,23 +1,21 @@
 package br.com.meunegocio360.core.cliente.infra.persistence;
 
+import br.com.meunegocio360.core.cliente.domain.CampoOrdenacaoCliente;
 import br.com.meunegocio360.core.cliente.domain.Cliente;
 import br.com.meunegocio360.core.cliente.domain.ClienteRepositorio;
-import br.com.meunegocio360.core.cliente.domain.ConflitoCliente;
+import br.com.meunegocio360.core.cliente.domain.DirecaoOrdenacao;
+import br.com.meunegocio360.core.cliente.domain.ErroCliente;
 import br.com.meunegocio360.core.cliente.domain.PaginaClientes;
-import br.com.meunegocio360.core.cliente.domain.SituacaoCliente;
 import java.util.Optional;
 import java.util.UUID;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Repository;
 
 @Repository
 public class ClienteRepositorioJpa implements ClienteRepositorio {
-
-  private static final String DOCUMENT_CONSTRAINT = "uk_cliente_empresa_documento";
 
   private final SpringDataClienteRepository repository;
 
@@ -26,29 +24,30 @@ public class ClienteRepositorioJpa implements ClienteRepositorio {
   }
 
   @Override
-  public PaginaClientes listar(
+  public PaginaClientes pesquisar(
       UUID empresaId,
-      SituacaoCliente situacao,
-      String buscaNome,
-      String buscaDocumento,
-      int page,
-      int size,
-      String sort) {
-    Boolean ativo =
-        switch (situacao) {
-          case ATIVO -> true;
-          case INATIVO -> false;
-          case TODOS -> null;
+      String nome,
+      String documento,
+      Boolean ativo,
+      int pagina,
+      int tamanho,
+      CampoOrdenacaoCliente ordenacao,
+      DirecaoOrdenacao direcao) {
+    String propriedade =
+        switch (ordenacao) {
+          case NOME -> "nome";
+          case CRIADO_EM -> "criadoEm";
         };
-    Page<Cliente> resultado =
-        repository.listar(
-            empresaId, ativo, buscaNome, buscaDocumento, PageRequest.of(page, size, Sort.by(sort)));
-    return new PaginaClientes(
-        resultado.getContent(),
-        resultado.getNumber(),
-        resultado.getSize(),
-        resultado.getTotalElements(),
-        resultado.getTotalPages());
+    Sort.Direction sentido =
+        direcao == DirecaoOrdenacao.ASC ? Sort.Direction.ASC : Sort.Direction.DESC;
+    var resultado =
+        repository.pesquisar(
+            empresaId,
+            nome,
+            documento,
+            ativo,
+            PageRequest.of(pagina, tamanho, Sort.by(sentido, propriedade)));
+    return new PaginaClientes(resultado.getContent(), resultado.getTotalElements());
   }
 
   @Override
@@ -57,23 +56,17 @@ public class ClienteRepositorioJpa implements ClienteRepositorio {
   }
 
   @Override
-  public Optional<Cliente> buscarPorDocumentoEEmpresa(String documento, UUID empresaId) {
-    return repository.findByDocumentoAndEmpresaId(documento, empresaId);
+  public boolean existePorEmpresaEDocumento(UUID empresaId, String documento) {
+    return repository.existsByEmpresaIdAndDocumento(empresaId, documento);
   }
 
   @Override
-  public Optional<Cliente> buscarPorDocumentoEEmpresaExcetoId(
-      String documento, UUID empresaId, UUID id) {
-    return repository.findByDocumentoAndEmpresaIdAndIdNot(documento, empresaId, id);
-  }
-
-  @Override
-  public Cliente salvar(Cliente cliente) {
+  public Cliente salvarEAtualizar(Cliente cliente) {
     try {
       return repository.saveAndFlush(cliente);
     } catch (DataIntegrityViolationException exception) {
-      if (violouUnicidadeDeDocumento(exception)) {
-        throw new ConflitoCliente();
+      if ("uk_cliente_empresa_documento".equalsIgnoreCase(nomeRestricao(exception))) {
+        throw ErroCliente.documentoDuplicado();
       }
       throw exception;
     }
@@ -81,22 +74,20 @@ public class ClienteRepositorioJpa implements ClienteRepositorio {
 
   @Override
   public void excluir(Cliente cliente) {
-    repository.delete(cliente);
+    try {
+      repository.delete(cliente);
+      repository.flush();
+    } catch (DataIntegrityViolationException exception) {
+      throw ErroCliente.clienteComHistorico();
+    }
   }
 
-  private static boolean violouUnicidadeDeDocumento(Throwable exception) {
-    Throwable atual = exception;
-    while (atual != null) {
-      if (atual instanceof ConstraintViolationException violation
-          && DOCUMENT_CONSTRAINT.equalsIgnoreCase(violation.getConstraintName())) {
-        return true;
+  private static String nomeRestricao(Throwable exception) {
+    for (Throwable causa = exception; causa != null; causa = causa.getCause()) {
+      if (causa instanceof ConstraintViolationException violacao) {
+        return violacao.getConstraintName();
       }
-      String mensagem = atual.getMessage();
-      if (mensagem != null && mensagem.contains(DOCUMENT_CONSTRAINT)) {
-        return true;
-      }
-      atual = atual.getCause();
     }
-    return false;
+    return null;
   }
 }

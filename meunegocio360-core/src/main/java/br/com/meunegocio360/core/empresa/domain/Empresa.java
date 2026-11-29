@@ -95,10 +95,8 @@ public class Empresa {
   }
 
   public void alterarSituacao(boolean ativa, Instant agora) {
-    if (this.ativa != ativa) {
-      this.ativa = ativa;
-      this.atualizadoEm = agora;
-    }
+    this.ativa = ativa;
+    this.atualizadoEm = agora;
   }
 
   public UUID getId() {

@@ -1,7 +1,7 @@
 package br.com.meunegocio360.core.auth.infra.seed;
 
 import br.com.meunegocio360.core.auth.domain.CredencialService;
-import br.com.meunegocio360.core.auth.domain.Perfil;
+import br.com.meunegocio360.core.auth.domain.PerfilUsuario;
 import br.com.meunegocio360.core.auth.domain.Usuario;
 import br.com.meunegocio360.core.auth.domain.UsuarioRepositorio;
 import java.time.Clock;
@@ -19,43 +19,43 @@ public class SeedUsuariosDev implements ApplicationRunner {
   private final CredencialService credencialService;
   private final Clock clock;
   private final String senhaAdmin;
-  private final String senhaOperadorComercial;
-  private final String senhaOperadorFinanceiro;
+  private final String senhaComercial;
+  private final String senhaFinanceiro;
 
   public SeedUsuariosDev(
       UsuarioRepositorio usuarioRepositorio,
       CredencialService credencialService,
       Clock clock,
       @Value("${SEED_ADMIN_SENHA:}") String senhaAdmin,
-      @Value("${SEED_USUARIO_SENHA:}") String senhaOperadorComercial,
-      @Value("${SEED_FINANCEIRO_SENHA:}") String senhaOperadorFinanceiro) {
+      @Value("${SEED_USUARIO_SENHA:}") String senhaComercial,
+      @Value("${SEED_FINANCEIRO_SENHA:}") String senhaFinanceiro) {
     this.usuarioRepositorio = usuarioRepositorio;
     this.credencialService = credencialService;
     this.clock = clock;
     this.senhaAdmin = senhaAdmin;
-    this.senhaOperadorComercial = senhaOperadorComercial;
-    this.senhaOperadorFinanceiro = senhaOperadorFinanceiro;
+    this.senhaComercial = senhaComercial;
+    this.senhaFinanceiro = senhaFinanceiro;
   }
 
   @Override
   public void run(ApplicationArguments arguments) {
     validarSenha("SEED_ADMIN_SENHA", senhaAdmin);
-    validarSenha("SEED_USUARIO_SENHA", senhaOperadorComercial);
-    validarSenha("SEED_FINANCEIRO_SENHA", senhaOperadorFinanceiro);
-    criarSeAusente("Administrador", "admin@meunegocio360.com.br", senhaAdmin, Perfil.ADMIN);
+    validarSenha("SEED_USUARIO_SENHA", senhaComercial);
+    validarSenha("SEED_FINANCEIRO_SENHA", senhaFinanceiro);
+    criarSeAusente("Administrador", "admin@meunegocio360.com.br", senhaAdmin, PerfilUsuario.ADMIN);
     criarSeAusente(
         "Operador Comercial",
         "usuario@meunegocio360.com.br",
-        senhaOperadorComercial,
-        Perfil.OPERADOR_COMERCIAL);
+        senhaComercial,
+        PerfilUsuario.OPERADOR_COMERCIAL);
     criarSeAusente(
         "Operador Financeiro",
         "financeiro@meunegocio360.com.br",
-        senhaOperadorFinanceiro,
-        Perfil.OPERADOR_FINANCEIRO);
+        senhaFinanceiro,
+        PerfilUsuario.OPERADOR_FINANCEIRO);
   }
 
-  private void criarSeAusente(String nome, String email, String senha, Perfil perfil) {
+  private void criarSeAusente(String nome, String email, String senha, PerfilUsuario perfil) {
     if (!usuarioRepositorio.existePorEmail(email)) {
       usuarioRepositorio.salvar(
           new Usuario(nome, email, credencialService.codificar(senha), perfil, clock.instant()));
