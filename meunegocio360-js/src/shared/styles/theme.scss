@@ -28,7 +28,6 @@ $input-btn-padding-x: 0.875rem;
 
 @import 'bootstrap/scss/variables';
 @import 'bootstrap/scss/variables-dark';
-@import 'bootstrap/scss/maps';
 
 $theme-colors: map-merge(
   $theme-colors,
@@ -37,6 +36,7 @@ $theme-colors: map-merge(
   )
 );
 
+@import 'bootstrap/scss/maps';
 @import 'bootstrap/scss/mixins';
 @import 'bootstrap/scss/utilities';
 @import 'bootstrap/scss/root';
@@ -110,6 +110,17 @@ body {
 .min-touch-target {
   min-width: 44px;
   min-height: 44px;
+}
+
+.app-skip-link:focus {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  padding: 0.5rem 1rem;
+  background-color: var(--bs-body-bg);
+  color: var(--bs-body-color);
 }
 
 .app-shell {
@@ -188,6 +199,7 @@ body {
 }
 
 .app-navbar-links {
+  flex-direction: column;
   gap: 0.25rem;
 }
 
@@ -241,6 +253,16 @@ body {
   color: var(--bs-body-color);
   text-decoration: underline;
   text-underline-offset: 0.2em;
+}
+
+.app-account-menu {
+  max-width: min(24rem, calc(100vw - 2rem));
+}
+
+.app-account-menu .dropdown-header,
+.app-account-menu .dropdown-item-text {
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .app-mobile-account {

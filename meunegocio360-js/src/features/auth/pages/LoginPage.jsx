@@ -179,110 +179,110 @@ function LoginPage() {
               </p>
             </div>
 
-          {alert && (
-            <Alert
-              variant={
-                alert.type === 'network' || alert.type === 'logout'
-                  ? 'warning'
-                  : 'danger'
-              }
-              role="alert"
-            >
-              {alert.type === 'invalid' && 'E-mail ou senha inválidos.'}
-              {alert.type === 'blocked' &&
-                `Muitas tentativas. Tente novamente em ${Math.ceil(lockSeconds / 60)} ${
-                  Math.ceil(lockSeconds / 60) === 1 ? 'minuto' : 'minutos'
-                }.`}
-              {alert.type === 'network' && (
-                <>
-                  <p className="mb-2">
-                    Não foi possível entrar agora. Verifique sua conexão e tente
-                    novamente.
-                  </p>
-                  <Button
-                    type="button"
-                    variant="outline-dark"
-                    onClick={retryLogin}
-                    disabled={mutation.isPending || lockSeconds > 0}
+            {alert && (
+              <Alert
+                variant={
+                  alert.type === 'network' || alert.type === 'logout'
+                    ? 'warning'
+                    : 'danger'
+                }
+                role="alert"
+              >
+                {alert.type === 'invalid' && 'E-mail ou senha inválidos.'}
+                {alert.type === 'blocked' &&
+                  `Muitas tentativas. Tente novamente em ${Math.ceil(lockSeconds / 60)} ${
+                    Math.ceil(lockSeconds / 60) === 1 ? 'minuto' : 'minutos'
+                  }.`}
+                {alert.type === 'network' && (
+                  <>
+                    <p className="mb-2">
+                      Não foi possível entrar agora. Verifique sua conexão e
+                      tente novamente.
+                    </p>
+                    <Button
+                      type="button"
+                      variant="outline-dark"
+                      onClick={retryLogin}
+                      disabled={mutation.isPending || lockSeconds > 0}
+                    >
+                      Tentar novamente
+                    </Button>
+                  </>
+                )}
+                {alert.type === 'validation' &&
+                  'Revise os dados informados e tente novamente.'}
+                {alert.type === 'expired' &&
+                  'Sua sessão expirou. Entre novamente.'}
+                {alert.type === 'logout' &&
+                  'Não foi possível confirmar o encerramento da sessão no servidor. Entre novamente.'}
+              </Alert>
+            )}
+
+            <Form noValidate onSubmit={retryLogin}>
+              <Form.Group className="mb-3" controlId="login-email">
+                <Form.Label>E-mail</Form.Label>
+                <Form.Control
+                  {...emailRegistration}
+                  type="email"
+                  autoComplete="username"
+                  inputMode="email"
+                  isInvalid={Boolean(errors.email)}
+                  aria-invalid={Boolean(errors.email)}
+                  aria-describedby={
+                    errors.email ? 'login-email-error' : undefined
+                  }
+                  autoFocus
+                />
+                {errors.email && (
+                  <Form.Control.Feedback
+                    id="login-email-error"
+                    type="invalid"
+                    role="alert"
                   >
-                    Tentar novamente
-                  </Button>
-                </>
-              )}
-              {alert.type === 'validation' &&
-                'Revise os dados informados e tente novamente.'}
-              {alert.type === 'expired' &&
-                'Sua sessão expirou. Entre novamente.'}
-              {alert.type === 'logout' &&
-                'Não foi possível confirmar o encerramento da sessão no servidor. Entre novamente.'}
-            </Alert>
-          )}
+                    {errors.email.message}
+                  </Form.Control.Feedback>
+                )}
+              </Form.Group>
 
-          <Form noValidate onSubmit={retryLogin}>
-            <Form.Group className="mb-3" controlId="login-email">
-              <Form.Label>E-mail</Form.Label>
-              <Form.Control
-                {...emailRegistration}
-                type="email"
-                autoComplete="username"
-                inputMode="email"
-                isInvalid={Boolean(errors.email)}
-                aria-invalid={Boolean(errors.email)}
-                aria-describedby={
-                  errors.email ? 'login-email-error' : undefined
-                }
-                autoFocus
-              />
-              {errors.email && (
-                <Form.Control.Feedback
-                  id="login-email-error"
-                  type="invalid"
-                  role="alert"
-                >
-                  {errors.email.message}
-                </Form.Control.Feedback>
-              )}
-            </Form.Group>
+              <Form.Group className="mb-4" controlId="login-password">
+                <Form.Label>Senha</Form.Label>
+                <Form.Control
+                  {...passwordRegistration}
+                  type="password"
+                  autoComplete="current-password"
+                  isInvalid={Boolean(errors.senha)}
+                  aria-invalid={Boolean(errors.senha)}
+                  aria-describedby={
+                    errors.senha ? 'login-password-error' : undefined
+                  }
+                />
+                {errors.senha && (
+                  <Form.Control.Feedback
+                    id="login-password-error"
+                    type="invalid"
+                    role="alert"
+                  >
+                    {errors.senha.message}
+                  </Form.Control.Feedback>
+                )}
+              </Form.Group>
 
-            <Form.Group className="mb-4" controlId="login-password">
-              <Form.Label>Senha</Form.Label>
-              <Form.Control
-                {...passwordRegistration}
-                type="password"
-                autoComplete="current-password"
-                isInvalid={Boolean(errors.senha)}
-                aria-invalid={Boolean(errors.senha)}
-                aria-describedby={
-                  errors.senha ? 'login-password-error' : undefined
-                }
-              />
-              {errors.senha && (
-                <Form.Control.Feedback
-                  id="login-password-error"
-                  type="invalid"
-                  role="alert"
-                >
-                  {errors.senha.message}
-                </Form.Control.Feedback>
-              )}
-            </Form.Group>
-
-            <Button
-              type="submit"
-              variant="primary"
-              className="w-100"
-              disabled={mutation.isPending || lockSeconds > 0}
-            >
-              {mutation.isPending ? (
-                <>
-                  <Spinner size="sm" animation="border" aria-hidden="true" />{' '}
-                  Entrando...
-                </>
-              ) : (
-                'Entrar'
-              )}
-            </Button>
-          </Form>
+              <Button
+                type="submit"
+                variant="primary"
+                className="w-100"
+                disabled={mutation.isPending || lockSeconds > 0}
+              >
+                {mutation.isPending ? (
+                  <>
+                    <Spinner size="sm" animation="border" aria-hidden="true" />{' '}
+                    Entrando...
+                  </>
+                ) : (
+                  'Entrar'
+                )}
+              </Button>
+            </Form>
           </Card.Body>
         </Card>
       </main>

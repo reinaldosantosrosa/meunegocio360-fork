@@ -51,21 +51,28 @@ estado ativo perceptível sem depender de cor e comportamento de teclado.
    `OPERADOR_FINANCEIRO` e confirme em 1280 px que aparecem Início, Fornecedores
    e Empresa, nessa ordem, sem Clientes. Abra `/fornecedores/novo` e confirme
    `aria-current="page"`, negrito e barra inferior no item Fornecedores. Repita
-   com `ADMIN` e confirme todos os destinos implementados. Sem empresa ativa,
-   confirme que o administrador vê somente Cadastrar empresa e que o operador
-   não vê itens de navegação.
+   com `ADMIN` e confirme todos os destinos implementados. Abra o menu da conta
+   e confira nome completo, perfil, empresa e Sair; use Escape e confira o foco
+   no botão. Com nome de empresa de 150 caracteres, confirme a reticência na
+   barra, o nome completo no menu e nenhuma rolagem horizontal. Sem empresa
+   ativa, confirme que o administrador vê somente Cadastrar empresa e que o
+   operador não vê itens de navegação.
 2. **Menu móvel e teclado:** em 360 px, confirme hambúrguer, marca centralizada,
    ícone de pesquisa não focável e ausência de rolagem horizontal. Abra o menu,
    verifique `aria-expanded="true"`, percorra itens e conta com Tab, feche com
-   Escape e confirme o foco no hambúrguer. Reabra, navegue para Clientes e
-   confirme o fechamento, o foco no conteúdo e a rolagem ao topo; aumente a
-   janela para 1280 px e confirme o menu expandido sem estado preso.
+   Escape e confirme o foco no hambúrguer. Reabra, toque fora e confirme o
+   fechamento; depois navegue para Clientes e confira fechamento, foco no
+   conteúdo e rolagem ao topo. Mude apenas a query string e confirme que foco e
+   rolagem não mudam. Aumente a janela para 1280 px e confirme o menu expandido
+   sem estado preso.
 3. **Skip link e rodapé:** em `/login`, confirme o cartão centralizado e o
    rodapé com o ano atual no fim da janela. Na tela autenticada, use Tab para
-   revelar e ativar “Ir para o conteúdo principal”; em uma página curta e em uma
-   lista longa, confira a posição do rodapé. Ative “Voltar ao topo” e confirme
-   que a página rola ao início e o foco retorna à marca; repita com movimento
-   reduzido habilitado para confirmar rolagem instantânea.
+   revelar e ativar “Ir para o conteúdo principal”; confirme um `header`, o nav
+   “Navegação principal”, um `main`, um `footer` e um `h1`. Em uma página curta e
+   em uma lista longa, confira a posição do rodapé. Ative “Voltar ao topo” e
+   confirme que a página rola ao início e o foco retorna à marca; repita com
+   movimento reduzido habilitado para confirmar rolagem instantânea. Durante
+   “Verificando sua sessão...”, confirme que o rodapé não aparece.
 
 ### Verificações manuais no navegador
 

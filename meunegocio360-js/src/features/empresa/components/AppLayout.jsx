@@ -130,7 +130,10 @@ export function AppLayout({ children }) {
     const prefersReducedMotion = window.matchMedia(
       '(prefers-reduced-motion: reduce)',
     ).matches
-    window.scrollTo({ top: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth' })
+    window.scrollTo({
+      top: 0,
+      behavior: prefersReducedMotion ? 'auto' : 'smooth',
+    })
   }, [location.pathname])
 
   useEffect(() => {
@@ -214,8 +217,11 @@ export function AppLayout({ children }) {
               <Navbar.Toggle
                 ref={toggleRef}
                 aria-controls="app-navigation"
-                aria-label={
-                  expanded ? 'Fechar menu de navegação' : 'Abrir menu de navegação'
+                aria-expanded={expanded}
+                label={
+                  expanded
+                    ? 'Fechar menu de navegação'
+                    : 'Abrir menu de navegação'
                 }
               >
                 <MenuIcon />
@@ -225,14 +231,13 @@ export function AppLayout({ children }) {
                 to={brandPath}
                 ref={brandRef}
                 className="app-navbar-brand"
-                aria-label="MeuNegocio360 — início"
+                aria-label={
+                  brandPath === '/'
+                    ? 'MeuNegocio360 — início'
+                    : 'MeuNegocio360 — cadastrar empresa'
+                }
               >
-                <img
-                  src={brandLogo}
-                  alt=""
-                  width="2752"
-                  height="1536"
-                />
+                <img src={brandLogo} alt="" width="2752" height="1536" />
               </Navbar.Brand>
               <span className="app-navbar-search" aria-hidden="true">
                 <SearchIcon />
@@ -261,7 +266,7 @@ export function AppLayout({ children }) {
                   >
                     {firstName}
                   </Dropdown.Toggle>
-                  <Dropdown.Menu>
+                  <Dropdown.Menu className="app-account-menu">
                     <Dropdown.Header>{accountName}</Dropdown.Header>
                     <span className="dropdown-item-text">{profileLabel}</span>
                     <span className="dropdown-item-text">{companyName}</span>
@@ -278,7 +283,9 @@ export function AppLayout({ children }) {
               </div>
 
               <div className="app-mobile-account d-lg-none">
-                <span className="app-mobile-account-company">{companyName}</span>
+                <span className="app-mobile-account-company">
+                  {companyName}
+                </span>
                 <span>{accountName}</span>
                 <span>{profileLabel}</span>
                 <SignOutButton
