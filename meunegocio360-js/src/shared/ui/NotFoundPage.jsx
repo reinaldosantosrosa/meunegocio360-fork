@@ -7,7 +7,7 @@ function NotFoundPage() {
   }, [])
 
   return (
-    <main className="container auth-shell d-flex align-items-center justify-content-center py-4">
+    <div className="container app-page d-flex align-items-center justify-content-center py-4">
       <section className="card auth-card shadow-sm text-center">
         <div className="card-body p-4 p-md-5">
           <h1 className="h2 mb-3">Página não encontrada</h1>
@@ -17,7 +17,7 @@ function NotFoundPage() {
           </Link>
         </div>
       </section>
-    </main>
+    </div>
   )
 }
 

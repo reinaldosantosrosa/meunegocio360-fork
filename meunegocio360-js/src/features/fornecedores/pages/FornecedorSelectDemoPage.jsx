@@ -5,7 +5,7 @@ export default function FornecedorSelectDemoPage() {
   const [fornecedor, setFornecedor] = useState(null)
 
   return (
-    <main className="container app-page py-4 py-md-5">
+    <div className="container app-page py-4 py-md-5">
       <section className="app-card card shadow-sm">
         <div className="card-body p-4 p-md-5">
           <h1 className="h2 mb-4">Demonstração do seletor de fornecedores</h1>
@@ -21,6 +21,6 @@ export default function FornecedorSelectDemoPage() {
           )}
         </div>
       </section>
-    </main>
+    </div>
   )
 }

@@ -82,7 +82,7 @@ export default function FornecedorFormPage() {
       fornecedorQuery.error.code === 'SUPPLIER_NOT_FOUND'
     ) {
       return (
-        <main className="container app-page py-4 py-md-5">
+        <div className="container app-page py-4 py-md-5">
           <section className="app-card card shadow-sm">
             <div className="card-body p-4 p-md-5">
               <h1 className="h2">Fornecedor não encontrado</h1>
@@ -95,12 +95,13 @@ export default function FornecedorFormPage() {
               </Link>
             </div>
           </section>
-        </main>
+        </div>
       )
     }
 
     return (
-      <main className="container app-page py-4 py-md-5">
+      <div className="container app-page py-4 py-md-5">
+        <h1 className="h2 mb-4">Erro ao carregar fornecedor</h1>
         <ErrorAlert
           onRetry={
             fornecedorQuery.error.status === 0 ||
@@ -122,12 +123,12 @@ export default function FornecedorFormPage() {
         >
           Voltar para fornecedores
         </Button>
-      </main>
+      </div>
     )
   }
 
   return (
-    <main className="container app-page py-4 py-md-5">
+    <div className="container app-page py-4 py-md-5">
       <section className="app-card card shadow-sm">
         <div className="card-body p-4 p-md-5">
           <h1 className="h2 mb-4">
@@ -142,6 +143,6 @@ export default function FornecedorFormPage() {
           />
         </div>
       </section>
-    </main>
+    </div>
   )
 }

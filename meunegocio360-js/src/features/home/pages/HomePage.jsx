@@ -12,7 +12,7 @@ function HomePage() {
   }, [])
 
   return (
-    <main className="container app-page py-4 py-md-5">
+    <div className="container app-page py-4 py-md-5">
       <h1 className="h2 mb-4">Início</h1>
       {location.state?.successMessage && (
         <div className="alert alert-success" role="status">
@@ -27,7 +27,7 @@ function HomePage() {
           </p>
         </Card.Body>
       </Card>
-    </main>
+    </div>
   )
 }
 

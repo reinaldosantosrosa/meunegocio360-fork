@@ -1,11 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Alert, Button, Card, Form, Spinner } from 'react-bootstrap'
 import { useForm } from 'react-hook-form'
-import { Navigate, useLocation, useNavigate } from 'react-router'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import brandLogo from '../../../assets/logo_meunegocio360_v2_sem_fundo.png'
 import { ApiError } from '../../../shared/lib/http.js'
+import { AppFooter } from '../../../shared/ui/AppFooter.jsx'
 import { login } from '../api/authApi.js'
 import { useAuth } from '../hooks/useAuth.js'
 import { loginSchema } from '../schemas.js'
@@ -39,6 +40,7 @@ function LoginPage() {
   const { status, acceptSession } = useAuth()
   const location = useLocation()
   const navigate = useNavigate()
+  const brandRef = useRef(null)
   const [alert, setAlert] = useState(() => {
     if (location.state?.logoutError) {
       return { type: 'logout' }
@@ -152,20 +154,30 @@ function LoginPage() {
   const passwordRegistration = register('senha')
 
   return (
-    <main className="container auth-shell d-flex align-items-center justify-content-center py-4">
-      <Card className="auth-card shadow-sm">
-        <Card.Body className="p-4 p-md-5">
-          <div className="text-center mb-4">
-            <img
-              className="auth-brand-logo mb-3"
-              src={brandLogo}
-              alt="MeuNegocio360"
-            />
-            <h1 className="h2 mb-1">Entrar</h1>
-            <p className="text-body-secondary mb-0">
-              Acesse sua conta MeuNegocio360
-            </p>
-          </div>
+    <div className="app-shell">
+      <main className="container flex-grow-1 d-flex align-items-center justify-content-center py-4">
+        <Card className="auth-card shadow-sm">
+          <Card.Body className="p-4 p-md-5">
+            <div className="text-center mb-4">
+              <Link
+                ref={brandRef}
+                className="auth-brand-link d-inline-block"
+                to="/login"
+                aria-label="MeuNegocio360 — entrar"
+              >
+                <img
+                  className="auth-brand-logo mb-3"
+                  src={brandLogo}
+                  alt=""
+                  width="2400"
+                  height="1792"
+                />
+              </Link>
+              <h1 className="h2 mb-1">Entrar</h1>
+              <p className="text-body-secondary mb-0">
+                Acesse sua conta MeuNegocio360
+              </p>
+            </div>
 
           {alert && (
             <Alert
@@ -271,9 +283,11 @@ function LoginPage() {
               )}
             </Button>
           </Form>
-        </Card.Body>
-      </Card>
-    </main>
+          </Card.Body>
+        </Card>
+      </main>
+      <AppFooter brandRef={brandRef} />
+    </div>
   )
 }
 

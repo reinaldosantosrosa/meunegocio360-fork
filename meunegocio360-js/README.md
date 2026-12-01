@@ -33,9 +33,39 @@ definido por [`RF-BE-002.md`](../docs/requisitos/backend/RF-BE-002.md), e a
 paleta e os requisitos de acessibilidade estão em
 [`RNF-FE.md`](../docs/requisitos/frontend/RNF-FE.md).
 
-O menu exibe **Início** e **Empresa**. Em telas grandes, a marca fica à esquerda
-dos itens; em telas móveis, fica centralizada entre o botão de menu e o ícone
-visual de pesquisa, que ainda não executa uma busca.
+O menu exibe os destinos implementados conforme o perfil. Em telas grandes, a
+marca fica à esquerda dos itens; em telas móveis, fica centralizada entre o
+botão de menu e o ícone visual de pesquisa, que ainda não executa uma busca.
+
+O menu responsivo, o foco na troca de rota e o rodapé compartilhado seguem
+[`RF-FE-006.md`](../docs/requisitos/frontend/RF-FE-006.md). Os destinos e perfis
+ficam centralizados em `src/app/navigation.js` e
+`src/shared/lib/accessProfiles.js`; somente rotas implementadas são exibidas.
+O rodapé aparece nas telas autenticadas e no login, com o ano atual e ação
+acessível para voltar ao topo. A navegação autenticada inclui skip link,
+estado ativo perceptível sem depender de cor e comportamento de teclado.
+
+### Verificações manuais — RF-FE-006
+
+1. **Perfis, item ativo e empresa ausente:** com empresa ativa, entre como
+   `OPERADOR_FINANCEIRO` e confirme em 1280 px que aparecem Início, Fornecedores
+   e Empresa, nessa ordem, sem Clientes. Abra `/fornecedores/novo` e confirme
+   `aria-current="page"`, negrito e barra inferior no item Fornecedores. Repita
+   com `ADMIN` e confirme todos os destinos implementados. Sem empresa ativa,
+   confirme que o administrador vê somente Cadastrar empresa e que o operador
+   não vê itens de navegação.
+2. **Menu móvel e teclado:** em 360 px, confirme hambúrguer, marca centralizada,
+   ícone de pesquisa não focável e ausência de rolagem horizontal. Abra o menu,
+   verifique `aria-expanded="true"`, percorra itens e conta com Tab, feche com
+   Escape e confirme o foco no hambúrguer. Reabra, navegue para Clientes e
+   confirme o fechamento, o foco no conteúdo e a rolagem ao topo; aumente a
+   janela para 1280 px e confirme o menu expandido sem estado preso.
+3. **Skip link e rodapé:** em `/login`, confirme o cartão centralizado e o
+   rodapé com o ano atual no fim da janela. Na tela autenticada, use Tab para
+   revelar e ativar “Ir para o conteúdo principal”; em uma página curta e em uma
+   lista longa, confira a posição do rodapé. Ative “Voltar ao topo” e confirme
+   que a página rola ao início e o foco retorna à marca; repita com movimento
+   reduzido habilitado para confirmar rolagem instantânea.
 
 ### Verificações manuais no navegador
 

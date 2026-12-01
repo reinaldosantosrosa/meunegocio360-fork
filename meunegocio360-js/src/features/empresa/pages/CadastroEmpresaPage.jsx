@@ -97,7 +97,7 @@ function CadastroEmpresaPage() {
   }
 
   return (
-    <main className="container app-page py-4 py-md-5">
+    <div className="container app-page py-4 py-md-5">
       <div className="app-content-narrow">
         <h1 className="h2 mb-4">Cadastre sua empresa</h1>
         <section className="app-card card shadow-sm mb-4">
@@ -132,7 +132,7 @@ function CadastroEmpresaPage() {
           </div>
         </section>
       </div>
-    </main>
+    </div>
   )
 }
 

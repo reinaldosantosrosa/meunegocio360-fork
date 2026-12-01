@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { Route, Routes, useLocation } from 'react-router'
 import { PERFIS } from '../../shared/lib/perfis.js'
+import { usePageTitle } from '../../shared/lib/usePageTitle.js'
 import { LoadingPage } from '../../shared/ui/LoadingPage.jsx'
 import { ErrorAlert } from '../../shared/ui/ErrorAlert.jsx'
 import { useAuth } from '../auth/index.js'
@@ -50,21 +51,30 @@ const NotFoundPage = lazy(() => import('../../shared/ui/NotFoundPage.jsx'))
 const CLIENTES_ROLES = [PERFIS.ADMIN, PERFIS.OPERADOR_COMERCIAL]
 const FORNECEDORES_ROLES = [PERFIS.ADMIN, PERFIS.OPERADOR_FINANCEIRO]
 
+function EmpresaLoadErrorPage({ onRetry }) {
+  usePageTitle('Empresa')
+
+  return (
+    <AppLayout>
+      <div className="container app-page py-4">
+        <h1 className="h2 mb-4">Não foi possível carregar a empresa</h1>
+        <ErrorAlert onRetry={onRetry}>
+          Não foi possível carregar os dados da empresa.
+        </ErrorAlert>
+      </div>
+    </AppLayout>
+  )
+}
+
 function CompanyResolvedRoutes() {
   const { status, atualizarConsulta } = useEmpresa()
 
   if (status === 'carregando') {
-    return <LoadingPage message="Carregando os dados da empresa..." />
+    return <LoadingPage message="Carregando os dados da empresa..." asMain />
   }
 
   if (status === 'erro') {
-    return (
-      <main className="container app-page py-4">
-        <ErrorAlert onRetry={() => atualizarConsulta()}>
-          Não foi possível carregar os dados da empresa.
-        </ErrorAlert>
-      </main>
-    )
+    return <EmpresaLoadErrorPage onRetry={() => atualizarConsulta()} />
   }
 
   return (
@@ -199,7 +209,11 @@ export function EmpresaApplication() {
   const path = location.pathname.replace(/\/+$/, '') || '/'
 
   if (path === '/empresa/cadastro' && user?.perfil !== PERFIS.ADMIN) {
-    return <AccessDeniedPage />
+    return (
+      <AppLayout>
+        <AccessDeniedPage />
+      </AppLayout>
+    )
   }
 
   return (

@@ -20,12 +20,12 @@ function AuthenticatedRoutes() {
   const { status, retryRestore } = useAuth()
 
   if (status === 'loading') {
-    return <LoadingPage message="Verificando sua sessão..." />
+    return <LoadingPage message="Verificando sua sessão..." asMain />
   }
 
   if (status === 'unavailable') {
     return (
-      <main className="container auth-shell d-flex align-items-center justify-content-center py-4">
+      <main className="container min-vh-100 d-flex align-items-center justify-content-center py-4">
         <section
           className="card auth-card shadow-sm"
           aria-labelledby="restore-error-title"
