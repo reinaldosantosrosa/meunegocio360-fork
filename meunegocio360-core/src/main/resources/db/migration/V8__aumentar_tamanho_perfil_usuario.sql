@@ -1,0 +1,1 @@
+ALTER TABLE usuario MODIFY perfil VARCHAR(30) NOT NULL;

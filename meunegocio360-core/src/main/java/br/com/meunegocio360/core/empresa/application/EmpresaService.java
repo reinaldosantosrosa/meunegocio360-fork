@@ -1,14 +1,12 @@
 package br.com.meunegocio360.core.empresa.application;
 
-import br.com.meunegocio360.core.empresa.api.AlterarSituacaoEmpresaRequest;
-import br.com.meunegocio360.core.empresa.api.AtualizarEmpresaRequest;
-import br.com.meunegocio360.core.empresa.api.CriarEmpresaRequest;
 import br.com.meunegocio360.core.empresa.api.EmpresaInativaResponse;
 import br.com.meunegocio360.core.empresa.api.EmpresaResponse;
 import br.com.meunegocio360.core.empresa.api.PaginaEmpresaResponse;
 import br.com.meunegocio360.core.empresa.domain.ConflitoEmpresa;
 import br.com.meunegocio360.core.empresa.domain.Empresa;
 import br.com.meunegocio360.core.empresa.domain.EmpresaRepositorio;
+import br.com.meunegocio360.core.empresa.domain.ErroEmpresa;
 import br.com.meunegocio360.core.empresa.domain.PaginaEmpresas;
 import br.com.meunegocio360.core.shared.error.ErroDeNegocio;
 import java.time.Clock;
@@ -60,7 +58,7 @@ public class EmpresaService {
     if (empresaRepositorio.buscarAtiva().isPresent()) {
       throw ErroEmpresa.empresaAtivaJaExiste();
     }
-    return empresaRepositorio.salvarEAtualizar(
+    return empresaRepositorio.salvar(
         new Empresa(
             razaoSocial, nomeFantasia, cnpj, email, telefone, fusoHorario, moeda, clock.instant()));
   }
@@ -98,7 +96,7 @@ public class EmpresaService {
 
   private Empresa salvarComControleDeConcorrencia(Empresa empresa) {
     try {
-      return empresaRepositorio.salvarEAtualizar(empresa);
+      return empresaRepositorio.salvar(empresa);
     } catch (ObjectOptimisticLockingFailureException exception) {
       throw ErroEmpresa.versaoConflitante();
     }

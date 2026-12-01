@@ -8,6 +8,7 @@ export function ListToolbar({
   onSituationChange,
   onClear,
   hasFilters,
+  searchIdPrefix = 'clientes',
 }) {
   const [searchText, setSearchText] = useState(query)
 
@@ -21,7 +22,10 @@ export function ListToolbar({
 
   return (
     <div className="row g-3 align-items-end mb-3">
-      <Form.Group className="col-12 col-lg-6" controlId="clientes-busca">
+      <Form.Group
+        className="col-12 col-lg-6"
+        controlId={`${searchIdPrefix}-busca`}
+      >
         <Form.Label>Buscar por nome ou documento</Form.Label>
         <Form.Control
           type="search"
@@ -32,7 +36,7 @@ export function ListToolbar({
       </Form.Group>
       <Form.Group
         className="col-12 col-sm-6 col-lg-3"
-        controlId="clientes-situacao"
+        controlId={`${searchIdPrefix}-situacao`}
       >
         <Form.Label>Situação</Form.Label>
         <Form.Select

@@ -30,9 +30,25 @@ const ClienteSelectDemoPage = lazy(() =>
     feature.carregarPaginaDemonstracaoClienteSelect(),
   ),
 )
+const FornecedoresPage = lazy(() =>
+  import('../fornecedores/index.js').then((feature) =>
+    feature.carregarPaginaFornecedores(),
+  ),
+)
+const FornecedorFormPage = lazy(() =>
+  import('../fornecedores/index.js').then((feature) =>
+    feature.carregarPaginaFormularioFornecedor(),
+  ),
+)
+const FornecedorSelectDemoPage = lazy(() =>
+  import('../fornecedores/index.js').then((feature) =>
+    feature.carregarPaginaDemonstracaoFornecedorSelect(),
+  ),
+)
 const NotFoundPage = lazy(() => import('../../shared/ui/NotFoundPage.jsx'))
 
 const CLIENTES_ROLES = [PERFIS.ADMIN, PERFIS.OPERADOR_COMERCIAL]
+const FORNECEDORES_ROLES = [PERFIS.ADMIN, PERFIS.OPERADOR_FINANCEIRO]
 
 function CompanyResolvedRoutes() {
   const { status, atualizarConsulta } = useEmpresa()
@@ -116,6 +132,48 @@ function CompanyResolvedRoutes() {
                 <RequireEmpresa>
                   <RequireRole roles={CLIENTES_ROLES}>
                     <ClienteSelectDemoPage />
+                  </RequireRole>
+                </RequireEmpresa>
+              }
+            />
+          )}
+          <Route
+            path="/fornecedores"
+            element={
+              <RequireEmpresa>
+                <RequireRole roles={FORNECEDORES_ROLES}>
+                  <FornecedoresPage />
+                </RequireRole>
+              </RequireEmpresa>
+            }
+          />
+          <Route
+            path="/fornecedores/novo"
+            element={
+              <RequireEmpresa>
+                <RequireRole roles={FORNECEDORES_ROLES}>
+                  <FornecedorFormPage />
+                </RequireRole>
+              </RequireEmpresa>
+            }
+          />
+          <Route
+            path="/fornecedores/:id"
+            element={
+              <RequireEmpresa>
+                <RequireRole roles={FORNECEDORES_ROLES}>
+                  <FornecedorFormPage />
+                </RequireRole>
+              </RequireEmpresa>
+            }
+          />
+          {import.meta.env.DEV && (
+            <Route
+              path="/dev/fornecedor-select"
+              element={
+                <RequireEmpresa>
+                  <RequireRole roles={FORNECEDORES_ROLES}>
+                    <FornecedorSelectDemoPage />
                   </RequireRole>
                 </RequireEmpresa>
               }
