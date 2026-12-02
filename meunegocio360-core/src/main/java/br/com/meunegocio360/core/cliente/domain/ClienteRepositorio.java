@@ -5,22 +5,21 @@ import java.util.UUID;
 
 public interface ClienteRepositorio {
 
-  PaginaClientes listar(
+  PaginaClientes pesquisar(
       UUID empresaId,
-      SituacaoCliente situacao,
-      String buscaNome,
-      String buscaDocumento,
-      int page,
-      int size,
-      String sort);
+      String nome,
+      String documento,
+      Boolean ativo,
+      int pagina,
+      int tamanho,
+      CampoOrdenacaoCliente ordenacao,
+      DirecaoOrdenacao direcao);
 
   Optional<Cliente> buscarPorIdEEmpresa(UUID id, UUID empresaId);
 
-  Optional<Cliente> buscarPorDocumentoEEmpresa(String documento, UUID empresaId);
+  boolean existePorEmpresaEDocumento(UUID empresaId, String documento);
 
-  Optional<Cliente> buscarPorDocumentoEEmpresaExcetoId(String documento, UUID empresaId, UUID id);
-
-  Cliente salvar(Cliente cliente);
+  Cliente salvarEAtualizar(Cliente cliente);
 
   void excluir(Cliente cliente);
 }

@@ -14,6 +14,11 @@ const menuItems = [
     path: '/clientes',
     roles: [PERFIS.ADMIN, PERFIS.OPERADOR_COMERCIAL],
   },
+  {
+    label: 'Fornecedores',
+    path: '/fornecedores',
+    roles: [PERFIS.ADMIN, PERFIS.OPERADOR_FINANCEIRO],
+  },
 ]
 
 function MenuItem({ item, profile }) {

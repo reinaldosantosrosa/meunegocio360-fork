@@ -15,5 +15,7 @@ public interface SpringDataEmpresaRepository extends JpaRepository<Empresa, UUID
 
   Optional<Empresa> findByCnpj(String cnpj);
 
+  boolean existsByCnpj(String cnpj);
+
   Page<Empresa> findByAtivaFalse(Pageable pageable);
 }

@@ -2,6 +2,7 @@ package br.com.meunegocio360.core.empresa.infra.persistence;
 
 import br.com.meunegocio360.core.empresa.domain.Empresa;
 import br.com.meunegocio360.core.empresa.domain.EmpresaRepositorio;
+import br.com.meunegocio360.core.empresa.domain.ErroEmpresa;
 import br.com.meunegocio360.core.empresa.domain.PaginaEmpresas;
 import java.util.Optional;
 import java.util.UUID;

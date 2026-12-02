@@ -142,13 +142,9 @@ public class ClienteService {
 
   @Transactional
   public void excluir(UUID id) {
-    Cliente cliente = buscarPorIdEEmpresa(id, empresaAtiva.obterId());
+    Cliente cliente = buscarPorIdEEmpresaAtiva(id);
     if (verificadoresVinculo.stream().anyMatch(verificador -> verificador.possuiVinculo(id))) {
-      throw new ErroDeNegocio(
-          422,
-          "CUSTOMER_HAS_HISTORY",
-          "Cliente possui histórico",
-          "O cliente possui vendas ou ordens de serviço vinculadas e não pode ser excluído. Inative o cliente.");
+      throw ErroCliente.clienteComHistorico();
     }
     clienteRepositorio.excluir(cliente);
   }
