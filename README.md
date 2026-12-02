@@ -359,7 +359,7 @@ No Netlify, importe o repositório (seu fork) e configure *Base directory* `meun
   status = 200
 ```
 
-Em *Environment variables*, defina `VITE_API_BASE_URL=/api/v1`.
+Em *Environment variables*, defina `git=/api/v1`.
 
 ### 7.3 Verificações no primeiro deploy
 
