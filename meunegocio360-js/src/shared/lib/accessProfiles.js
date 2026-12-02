@@ -1,0 +1,11 @@
+export const ACCESS_PROFILES = Object.freeze({
+  ADMIN: 'ADMIN',
+  OPERADOR_COMERCIAL: 'OPERADOR_COMERCIAL',
+  OPERADOR_FINANCEIRO: 'OPERADOR_FINANCEIRO',
+})
+
+export const ACCESS_PROFILE_LABELS = Object.freeze({
+  [ACCESS_PROFILES.ADMIN]: 'Administrador',
+  [ACCESS_PROFILES.OPERADOR_COMERCIAL]: 'Operador comercial',
+  [ACCESS_PROFILES.OPERADOR_FINANCEIRO]: 'Operador financeiro',
+})

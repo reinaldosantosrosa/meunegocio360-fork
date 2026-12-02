@@ -10,10 +10,7 @@ import {
 import { EmpresasInativas } from '../components/EmpresasInativas.jsx'
 import { EmpresaForm } from '../components/EmpresaForm.jsx'
 import { useEmpresa } from '../hooks/useEmpresa.js'
-import {
-  EMPRESA_QUERY_KEY,
-  EMPRESAS_INATIVAS_QUERY_KEY,
-} from '../queryKeys.js'
+import { EMPRESA_QUERY_KEY, EMPRESAS_INATIVAS_QUERY_KEY } from '../queryKeys.js'
 
 const PAGE_SIZE = 20
 
@@ -76,7 +73,7 @@ function CadastroEmpresaPage() {
             : error.code === 'VERSION_CONFLICT'
               ? 'Os dados desta empresa foram alterados. Recarregue a lista antes de tentar novamente.'
               : error.code === 'ACCESS_DENIED' || error.status === 403
-                  ? 'Você não tem permissão para alterar dados da empresa.'
+                ? 'Você não tem permissão para alterar dados da empresa.'
                 : 'Não foi possível reativar a empresa. Verifique sua conexão e tente novamente.',
         retryable:
           error.status === 0 ||
@@ -97,7 +94,7 @@ function CadastroEmpresaPage() {
   }
 
   return (
-    <main className="container app-page py-4 py-md-5">
+    <div className="container app-page py-4 py-md-5">
       <div className="app-content-narrow">
         <h1 className="h2 mb-4">Cadastre sua empresa</h1>
         <section className="app-card card shadow-sm mb-4">
@@ -132,7 +129,7 @@ function CadastroEmpresaPage() {
           </div>
         </section>
       </div>
-    </main>
+    </div>
   )
 }
 

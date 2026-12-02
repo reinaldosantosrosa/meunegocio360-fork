@@ -26,7 +26,52 @@ $input-btn-font-size: 1rem;
 $input-btn-padding-y: 0.625rem;
 $input-btn-padding-x: 0.875rem;
 
-@import 'bootstrap/scss/bootstrap';
+@import 'bootstrap/scss/variables';
+@import 'bootstrap/scss/variables-dark';
+
+$theme-colors: map-merge(
+  $theme-colors,
+  (
+    'footer': #cdbbae,
+  )
+);
+
+@import 'bootstrap/scss/maps';
+@import 'bootstrap/scss/mixins';
+@import 'bootstrap/scss/utilities';
+@import 'bootstrap/scss/root';
+@import 'bootstrap/scss/reboot';
+@import 'bootstrap/scss/type';
+@import 'bootstrap/scss/images';
+@import 'bootstrap/scss/containers';
+@import 'bootstrap/scss/grid';
+@import 'bootstrap/scss/tables';
+@import 'bootstrap/scss/forms';
+@import 'bootstrap/scss/buttons';
+@import 'bootstrap/scss/transitions';
+@import 'bootstrap/scss/dropdown';
+@import 'bootstrap/scss/button-group';
+@import 'bootstrap/scss/nav';
+@import 'bootstrap/scss/navbar';
+@import 'bootstrap/scss/card';
+@import 'bootstrap/scss/accordion';
+@import 'bootstrap/scss/breadcrumb';
+@import 'bootstrap/scss/pagination';
+@import 'bootstrap/scss/badge';
+@import 'bootstrap/scss/alert';
+@import 'bootstrap/scss/progress';
+@import 'bootstrap/scss/list-group';
+@import 'bootstrap/scss/close';
+@import 'bootstrap/scss/toasts';
+@import 'bootstrap/scss/modal';
+@import 'bootstrap/scss/tooltip';
+@import 'bootstrap/scss/popover';
+@import 'bootstrap/scss/carousel';
+@import 'bootstrap/scss/spinners';
+@import 'bootstrap/scss/offcanvas';
+@import 'bootstrap/scss/placeholders';
+@import 'bootstrap/scss/helpers';
+@import 'bootstrap/scss/utilities/api';
 
 html,
 body,
@@ -36,11 +81,6 @@ body,
 
 body {
   min-width: 360px;
-}
-
-.auth-shell {
-  min-height: 100vh;
-  min-height: 100svh;
 }
 
 .auth-card {
@@ -53,6 +93,15 @@ body {
   height: auto;
 }
 
+.auth-brand-link {
+  border-radius: var(--bs-border-radius);
+}
+
+.auth-brand-link:focus-visible {
+  outline: 0.2rem solid var(--bs-body-color);
+  outline-offset: 0.15rem;
+}
+
 .form-control,
 .btn {
   min-height: 44px;
@@ -63,7 +112,20 @@ body {
   min-height: 44px;
 }
 
+.app-skip-link:focus {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  padding: 0.5rem 1rem;
+  background-color: var(--bs-body-bg);
+  color: var(--bs-body-color);
+}
+
 .app-shell {
+  display: flex;
+  flex-direction: column;
   min-height: 100vh;
   min-height: 100svh;
 }
@@ -104,13 +166,19 @@ body {
   box-shadow: none;
 }
 
+.app-navbar-brand,
+.app-navbar-brand:hover {
+  background-color: var(--bs-dark);
+}
+
 .app-navbar-brand {
   position: absolute;
   left: 50%;
   display: flex;
   align-items: center;
   margin: 0;
-  padding: 0;
+  padding: 0.25rem 0.5rem;
+  border-radius: var(--bs-border-radius);
   transform: translateX(-50%);
 }
 
@@ -131,19 +199,29 @@ body {
 }
 
 .app-navbar-links {
+  flex-direction: column;
   gap: 0.25rem;
 }
 
 .app-navbar-links .nav-link {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
   color: var(--bs-body-color);
   text-decoration: underline;
   text-underline-offset: 0.2em;
+  border-bottom: 3px solid transparent;
 }
 
 .app-navbar-links .nav-link:hover,
 .app-navbar-links .nav-link:focus-visible,
-.app-navbar-links .nav-link.active {
+.app-navbar-links .nav-link[aria-current='page'] {
   color: var(--bs-body-color);
+}
+
+.app-navbar-links .nav-link[aria-current='page'] {
+  font-weight: 700;
+  border-bottom-color: var(--bs-body-color);
 }
 
 .app-navbar-links .nav-link:hover,
@@ -161,17 +239,72 @@ body {
 }
 
 .app-navbar-company {
-  max-width: 100%;
-  overflow-wrap: anywhere;
+  max-width: 16rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-weight: 600;
 }
 
-.app-navbar-user {
+.app-account-toggle,
+.app-account-toggle:hover,
+.app-account-toggle:focus-visible {
+  min-height: 44px;
+  color: var(--bs-body-color);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.app-account-menu {
+  max-width: min(24rem, calc(100vw - 2rem));
+}
+
+.app-account-menu .dropdown-header,
+.app-account-menu .dropdown-item-text {
   overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.app-mobile-account {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  padding: 1rem 0 0.5rem;
+  border-top: 1px solid var(--bs-body-color);
+  overflow-wrap: anywhere;
+}
+
+.app-mobile-account-company {
+  font-weight: 600;
 }
 
 .app-main {
   min-width: 0;
+}
+
+.app-footer {
+  color: var(--bs-body-secondary-color);
+}
+
+.app-footer :focus-visible {
+  outline: 0.2rem solid var(--bs-body-color);
+  outline-offset: 0.15rem;
+  box-shadow: none;
+}
+
+.app-footer-top-link,
+.app-footer-top-link:hover,
+.app-footer-top-link:focus-visible {
+  min-height: 44px;
+  color: var(--bs-body-color);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.app-loading-page {
+  min-height: 12rem;
 }
 
 .app-page {
@@ -248,13 +381,14 @@ body {
     align-items: center;
   }
 
+  .app-navbar-links {
+    flex-direction: row;
+    flex-wrap: nowrap;
+  }
+
   .app-navbar-meta {
     justify-content: flex-end;
     margin-left: auto;
     padding: 0;
-  }
-
-  .app-navbar-company {
-    max-width: 16rem;
   }
 }

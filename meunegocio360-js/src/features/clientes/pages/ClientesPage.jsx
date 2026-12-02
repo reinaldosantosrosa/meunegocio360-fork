@@ -165,7 +165,7 @@ export default function ClientesPage() {
   const returnToList = location.state?.successMessage
 
   return (
-    <main className="container app-page py-4 py-md-5">
+    <div className="container app-page py-4 py-md-5">
       <section className="app-card card shadow-sm">
         <div className="card-body p-4 p-md-5">
           <header className="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4">
@@ -466,6 +466,6 @@ export default function ClientesPage() {
           </>
         )}
       </ConfirmModal>
-    </main>
+    </div>
   )
 }

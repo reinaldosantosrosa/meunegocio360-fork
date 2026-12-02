@@ -1,5 +1,1 @@
-export const PERFIS = Object.freeze({
-  ADMIN: 'ADMIN',
-  OPERADOR_COMERCIAL: 'OPERADOR_COMERCIAL',
-  OPERADOR_FINANCEIRO: 'OPERADOR_FINANCEIRO',
-})
+export { ACCESS_PROFILES as PERFIS } from './accessProfiles.js'

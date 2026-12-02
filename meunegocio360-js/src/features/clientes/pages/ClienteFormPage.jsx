@@ -76,7 +76,7 @@ export default function ClienteFormPage() {
       clienteQuery.error.code === 'CUSTOMER_NOT_FOUND'
     ) {
       return (
-        <main className="container app-page py-4 py-md-5">
+        <div className="container app-page py-4 py-md-5">
           <section className="app-card card shadow-sm">
             <div className="card-body p-4 p-md-5">
               <h1 className="h2">Cliente não encontrado</h1>
@@ -86,12 +86,13 @@ export default function ClienteFormPage() {
               </Link>
             </div>
           </section>
-        </main>
+        </div>
       )
     }
 
     return (
-      <main className="container app-page py-4 py-md-5">
+      <div className="container app-page py-4 py-md-5">
+        <h1 className="h2 mb-4">Erro ao carregar cliente</h1>
         <ErrorAlert
           onRetry={
             clienteQuery.error.status === 0 || clienteQuery.error.status >= 500
@@ -112,12 +113,12 @@ export default function ClienteFormPage() {
         >
           Voltar para clientes
         </Button>
-      </main>
+      </div>
     )
   }
 
   return (
-    <main className="container app-page py-4 py-md-5">
+    <div className="container app-page py-4 py-md-5">
       <section className="app-card card shadow-sm">
         <div className="card-body p-4 p-md-5">
           <h1 className="h2 mb-4">
@@ -132,6 +133,6 @@ export default function ClienteFormPage() {
           />
         </div>
       </section>
-    </main>
+    </div>
   )
 }
