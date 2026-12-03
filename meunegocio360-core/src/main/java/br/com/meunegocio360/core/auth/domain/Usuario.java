@@ -18,7 +18,7 @@ public class Usuario {
 
   @Id
   @UuidGenerator
-  @Column(name = "id", columnDefinition = "BINARY(16)")
+  @Column(name = "id")
   private UUID id;
 
   @Column(nullable = false, length = 120)
@@ -40,16 +40,16 @@ public class Usuario {
   @Column(name = "tentativas_falhas", nullable = false)
   private int tentativasFalhas;
 
-  @Column(name = "bloqueado_ate", columnDefinition = "DATETIME(6)")
+  @Column(name = "bloqueado_ate")
   private Instant bloqueadoAte;
 
-  @Column(name = "ultimo_login_em", columnDefinition = "DATETIME(6)")
+  @Column(name = "ultimo_login_em")
   private Instant ultimoLoginEm;
 
-  @Column(name = "criado_em", nullable = false, columnDefinition = "DATETIME(6)")
+  @Column(name = "criado_em", nullable = false)
   private Instant criadoEm;
 
-  @Column(name = "atualizado_em", nullable = false, columnDefinition = "DATETIME(6)")
+  @Column(name = "atualizado_em", nullable = false)
   private Instant atualizadoEm;
 
   @Version
