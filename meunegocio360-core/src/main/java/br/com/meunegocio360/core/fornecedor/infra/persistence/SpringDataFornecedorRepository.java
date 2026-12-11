@@ -13,20 +13,51 @@ public interface SpringDataFornecedorRepository extends JpaRepository<Fornecedor
 
   @Query(
       value =
-          "select f from Fornecedor f where f.empresaId = :empresaId "
-              + "and (:ativo is null or f.ativo = :ativo) "
-              + "and (:busca is null or lower(f.nome) like lower(concat('%', :busca, '%')) "
-              + "or (:buscaDocumento is not null and f.documento like concat('%', :buscaDocumento, '%')))",
+          """
+          select f.*
+          from fornecedor f
+          where f.empresa_id = :empresaId
+            and (:ativo is null or f.ativo = :ativo)
+            and (
+              :busca is null
+              or lower(unaccent(f.nome collate "C")) collate "C"
+                  like lower(unaccent(concat('%', :busca, '%') collate "C")) collate "C"
+              or (
+                :buscaDocumento is not null
+                and f.documento like concat('%', :buscaDocumento, '%')
+              )
+            )
+            and (:sort = 'nome' or :sort = 'criadoEm')
+          order by
+            case when :sort = 'nome'
+              then lower(unaccent(f.nome collate "C")) collate "C"
+            end,
+            case when :sort = 'criadoEm' then f.criado_em end
+          """,
       countQuery =
-          "select count(f) from Fornecedor f where f.empresaId = :empresaId "
-              + "and (:ativo is null or f.ativo = :ativo) "
-              + "and (:busca is null or lower(f.nome) like lower(concat('%', :busca, '%')) "
-              + "or (:buscaDocumento is not null and f.documento like concat('%', :buscaDocumento, '%')))")
+          """
+          select count(*)
+          from fornecedor f
+          where f.empresa_id = :empresaId
+            and (:ativo is null or f.ativo = :ativo)
+            and (
+              :busca is null
+              or lower(unaccent(f.nome collate "C")) collate "C"
+                  like lower(unaccent(concat('%', :busca, '%') collate "C")) collate "C"
+              or (
+                :buscaDocumento is not null
+                and f.documento like concat('%', :buscaDocumento, '%')
+              )
+            )
+            and (:sort = 'nome' or :sort = 'criadoEm')
+          """,
+      nativeQuery = true)
   Page<Fornecedor> listar(
       @Param("empresaId") UUID empresaId,
       @Param("ativo") Boolean ativo,
       @Param("busca") String busca,
       @Param("buscaDocumento") String buscaDocumento,
+      @Param("sort") String sort,
       Pageable pageable);
 
   Optional<Fornecedor> findByIdAndEmpresaId(UUID id, UUID empresaId);

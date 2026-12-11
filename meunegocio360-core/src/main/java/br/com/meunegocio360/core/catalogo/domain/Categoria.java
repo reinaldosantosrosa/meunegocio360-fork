@@ -15,10 +15,10 @@ public class Categoria {
 
   @Id
   @UuidGenerator
-  @Column(name = "id", columnDefinition = "BINARY(16)")
+  @Column(name = "id")
   private UUID id;
 
-  @Column(name = "empresa_id", nullable = false, columnDefinition = "BINARY(16)")
+  @Column(name = "empresa_id", nullable = false)
   private UUID empresaId;
 
   @Column(nullable = false, length = 80)
@@ -27,10 +27,10 @@ public class Categoria {
   @Column(nullable = false)
   private boolean ativo;
 
-  @Column(name = "criado_em", nullable = false, columnDefinition = "DATETIME(6)")
+  @Column(name = "criado_em", nullable = false)
   private Instant criadoEm;
 
-  @Column(name = "atualizado_em", nullable = false, columnDefinition = "DATETIME(6)")
+  @Column(name = "atualizado_em", nullable = false)
   private Instant atualizadoEm;
 
   @Version
