@@ -132,3 +132,50 @@ desenvolvimento: `/dev/cliente-select`.
    confirme que o modal informa o motivo e oferece **Inativar cliente**. Em
    `/dev/cliente-select`, busque por nome/documento e selecione uma sugestão
    ativa com setas e `Enter`; confira também `Escape` e `Tab`.
+
+## Catálogo
+
+O catálogo de produtos e serviços, as categorias e o seletor reutilizável
+seguem [`RF-FE-005.md`](../docs/requisitos/frontend/RF-FE-005.md) e o contrato
+de [`RF-BE-005.md`](../docs/requisitos/backend/RF-BE-005.md). A implementação
+usa os padrões de layout, guardas e formulários de
+[`RF-FE-002.md`](../docs/requisitos/frontend/RF-FE-002.md), e componentes de
+listagem e seleção de [`RF-FE-003.md`](../docs/requisitos/frontend/RF-FE-003.md).
+Os filtros de lista ficam na URL e a paginação é feita pelo servidor. Preços
+são apresentados em BRL e enviados como decimal em string; estoque mínimo não
+é exposto. Validações, erros de negócio, navegação por teclado, responsividade
+e estados remotos seguem os RNFs destacados no
+[`RNF-FE.md`](../docs/requisitos/frontend/RNF-FE.md) e os requisitos gerais em
+[`GERAIS.md`](../docs/requisitos/GERAIS.md).
+
+### Verificações manuais no navegador — RF-FE-005
+
+1. **Acesso, lista e filtros:** com empresa ativa, entre como `ADMIN` ou
+   `OPERADOR_COMERCIAL` e confirme o item **Catálogo**. Como
+   `OPERADOR_FINANCEIRO`, confirme que o item não aparece e que abrir
+   `/catalogo` diretamente mostra **Acesso negado**. Com catálogo vazio,
+   verifique a mensagem e **Novo item**. Com produtos e serviços cadastrados,
+   filtre por tipo, categoria e situação, combine os filtros com uma busca por
+   nome ou código e navegue entre páginas; confirme os parâmetros na URL e que
+   permanecem após recarregar. Teste também uma busca sem resultados e
+   **Limpar filtros**.
+2. **Cadastro e manutenção de itens:** cadastre um produto chamado “Mouse sem
+   fio” com preço `89,90` e confirme que a requisição envia `89.90`, a unidade
+   padrão é `UN` e a lista mostra `R$ 89,90` com o selo **Produto**. Cadastre
+   um serviço com preço `150,00` e confira a unidade `H`. Tente preço `-10,00`
+   e confirme a mensagem de preço negativo sem requisição; teste também `0` e
+   `1.234,5` para conferir `R$ 0,00` e `R$ 1.234,50`. Edite um item e confirme
+   que o tipo está desabilitado; depois inative e reative. Confira os erros de
+   código duplicado, categoria inválida e conflito de versão quando
+   reproduzíveis no backend local; na exclusão com histórico, confirme a
+   mensagem e a ação **Inativar item**.
+3. **Categorias, seletor e acessibilidade:** crie “Informática” em
+   `/catalogo/categorias`, confirme que aparece no filtro e no formulário,
+   renomeie-a e tente criar “informatica” para verificar a mensagem de nome
+   duplicado. Teste inativação/reativação e, se houver itens vinculados, a
+   tentativa de exclusão deve manter a mensagem de categoria em uso e oferecer
+   **Inativar categoria**. Em `/dev/item-select`, busque um produto e um
+   serviço, selecione com setas e `Enter` e confirme que `tipo="PRODUTO"` não
+   sugere serviços. Em viewport de 360 px, percorra filtros, tabela e modal
+   somente com teclado; confirme rótulos, mensagens anunciadas, foco no
+   primeiro campo inválido e ausência de rolagem horizontal da página.

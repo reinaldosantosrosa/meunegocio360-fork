@@ -5,6 +5,7 @@ import br.com.meunegocio360.core.catalogo.domain.TipoItemCatalogo;
 import br.com.meunegocio360.core.shared.error.ProblemResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.headers.Header;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -98,6 +99,11 @@ public class ItemCatalogoController {
     @ApiResponse(
         responseCode = "201",
         description = "Item criado.",
+        headers =
+            @Header(
+                name = "Location",
+                description = "URI do item criado.",
+                schema = @Schema(type = "string", format = "uri")),
         content =
             @Content(
                 schema = @Schema(implementation = ItemCatalogoResponse.class),
@@ -114,6 +120,15 @@ public class ItemCatalogoController {
                 schema = @Schema(implementation = ProblemResponse.class),
                 examples =
                     @ExampleObject(value = "{\"code\":\"VALIDATION_ERROR\",\"status\":400}"))),
+    @ApiResponse(
+        responseCode = "403",
+        description = "Perfil sem permissão.",
+        content =
+            @Content(
+                mediaType = "application/problem+json",
+                schema = @Schema(implementation = ProblemResponse.class),
+                examples =
+                    @ExampleObject(value = "{\"code\":\"ACCESS_DENIED\",\"status\":403}"))),
     @ApiResponse(
         responseCode = "409",
         description = "Código duplicado nesta empresa.",
@@ -148,13 +163,31 @@ public class ItemCatalogoController {
   @ApiResponses({
     @ApiResponse(responseCode = "200", description = "Item encontrado."),
     @ApiResponse(
+        responseCode = "403",
+        description = "Perfil sem permissão.",
+        content =
+            @Content(
+                mediaType = "application/problem+json",
+                schema = @Schema(implementation = ProblemResponse.class),
+                examples =
+                    @ExampleObject(value = "{\"code\":\"ACCESS_DENIED\",\"status\":403}"))),
+    @ApiResponse(
         responseCode = "404",
         description = "Item inexistente na empresa ativa.",
         content =
             @Content(
                 mediaType = "application/problem+json",
                 schema = @Schema(implementation = ProblemResponse.class),
-                examples = @ExampleObject(value = "{\"code\":\"ITEM_NOT_FOUND\",\"status\":404}")))
+                examples = @ExampleObject(value = "{\"code\":\"ITEM_NOT_FOUND\",\"status\":404}"))),
+    @ApiResponse(
+        responseCode = "422",
+        description = "Não há empresa ativa.",
+        content =
+            @Content(
+                mediaType = "application/problem+json",
+                schema = @Schema(implementation = ProblemResponse.class),
+                examples =
+                    @ExampleObject(value = "{\"code\":\"COMPANY_NOT_ACTIVE\",\"status\":422}")))
   })
   public ItemCatalogoResponse consultar(@PathVariable UUID id) {
     return itemCatalogoService.consultar(id);
@@ -172,6 +205,15 @@ public class ItemCatalogoController {
             @Content(
                 mediaType = "application/problem+json",
                 schema = @Schema(implementation = ProblemResponse.class))),
+    @ApiResponse(
+        responseCode = "403",
+        description = "Perfil sem permissão.",
+        content =
+            @Content(
+                mediaType = "application/problem+json",
+                schema = @Schema(implementation = ProblemResponse.class),
+                examples =
+                    @ExampleObject(value = "{\"code\":\"ACCESS_DENIED\",\"status\":403}"))),
     @ApiResponse(
         responseCode = "404",
         description = "Item inexistente na empresa ativa.",
@@ -205,6 +247,24 @@ public class ItemCatalogoController {
   @ApiResponses({
     @ApiResponse(responseCode = "200", description = "Situação atualizada."),
     @ApiResponse(
+        responseCode = "400",
+        description = "Dados inválidos.",
+        content =
+            @Content(
+                mediaType = "application/problem+json",
+                schema = @Schema(implementation = ProblemResponse.class),
+                examples =
+                    @ExampleObject(value = "{\"code\":\"VALIDATION_ERROR\",\"status\":400}"))),
+    @ApiResponse(
+        responseCode = "403",
+        description = "Perfil sem permissão.",
+        content =
+            @Content(
+                mediaType = "application/problem+json",
+                schema = @Schema(implementation = ProblemResponse.class),
+                examples =
+                    @ExampleObject(value = "{\"code\":\"ACCESS_DENIED\",\"status\":403}"))),
+    @ApiResponse(
         responseCode = "404",
         description = "Item inexistente na empresa ativa.",
         content =
@@ -217,7 +277,16 @@ public class ItemCatalogoController {
         content =
             @Content(
                 mediaType = "application/problem+json",
-                schema = @Schema(implementation = ProblemResponse.class)))
+                schema = @Schema(implementation = ProblemResponse.class))),
+    @ApiResponse(
+        responseCode = "422",
+        description = "Não há empresa ativa.",
+        content =
+            @Content(
+                mediaType = "application/problem+json",
+                schema = @Schema(implementation = ProblemResponse.class),
+                examples =
+                    @ExampleObject(value = "{\"code\":\"COMPANY_NOT_ACTIVE\",\"status\":422}")))
   })
   public ItemCatalogoResponse alterarSituacao(
       @PathVariable UUID id, @Valid @RequestBody AlterarSituacaoCatalogoRequest request) {
@@ -229,6 +298,15 @@ public class ItemCatalogoController {
   @Operation(summary = "Excluir item apenas se não houver vendas ou compras vinculadas.")
   @ApiResponses({
     @ApiResponse(responseCode = "204", description = "Item excluído."),
+    @ApiResponse(
+        responseCode = "403",
+        description = "Perfil sem permissão.",
+        content =
+            @Content(
+                mediaType = "application/problem+json",
+                schema = @Schema(implementation = ProblemResponse.class),
+                examples =
+                    @ExampleObject(value = "{\"code\":\"ACCESS_DENIED\",\"status\":403}"))),
     @ApiResponse(
         responseCode = "404",
         description = "Item inexistente na empresa ativa.",

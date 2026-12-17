@@ -11,7 +11,6 @@ import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Repository;
 
 @Repository
@@ -42,7 +41,7 @@ public class FornecedorRepositorioJpa implements FornecedorRepositorio {
         };
     Page<Fornecedor> resultado =
         repository.listar(
-            empresaId, ativo, buscaNome, buscaDocumento, PageRequest.of(page, size, Sort.by(sort)));
+            empresaId, ativo, buscaNome, buscaDocumento, sort, PageRequest.of(page, size));
     return new PaginaFornecedores(
         resultado.getContent(),
         resultado.getNumber(),

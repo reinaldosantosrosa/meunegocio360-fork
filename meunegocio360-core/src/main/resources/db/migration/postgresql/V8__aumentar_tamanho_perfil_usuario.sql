@@ -1,0 +1,2 @@
+ALTER TABLE usuario
+    ALTER COLUMN perfil TYPE VARCHAR(30);

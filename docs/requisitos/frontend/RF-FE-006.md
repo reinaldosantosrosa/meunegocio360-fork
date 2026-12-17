@@ -16,6 +16,7 @@ Como **usuário autenticado**, quero **um menu que mostre só o que meu perfil p
 
 - **Configuração central do menu** (`app/navigation.js`): lista única de itens (rótulo, rota, perfis), usada pelo menu e por testes. Nenhum componente escreve itens de menu ou perfis diretamente.
 - **Barra de navegação** do `AppLayout`: marca, itens por perfil, indicação do item ativo, nome da empresa e **menu da conta** (nome, perfil e **Sair**).
+- **Avatar local da conta:** acionador do menu com avatar padrão ou foto escolhida pelo usuário; a foto é pré-visualizada apenas na sessão atual, sem envio ou persistência.
 - **Comportamento responsivo**: menu recolhido (hambúrguer) abaixo de 992 px (`lg`) e expandido a partir daí.
 - **Acessibilidade de navegação**: *skip link*, marcos semânticos (`header`, `nav`, `main`, `footer`), foco gerenciado na troca de rota e menu operável por teclado.
 - **Rodapé** (`AppFooter`, em `shared/ui`): usado no `AppLayout` e na tela de login, sempre ao final da janela (*sticky footer*).
@@ -52,7 +53,9 @@ Cores e tipografia seguem [RNF-FE §2](./RNF-FE.md#2-estilos-e-identidade-visual
 
 Da esquerda para a direita: **marca** (link para `/`), **itens do menu**, e, alinhados à direita, o **nome da empresa** (nome fantasia ou, se não houver, razão social) e o **menu da conta**.
 
-O nome da empresa é truncado com reticências em largura máxima definida no tema (sem quebrar a barra); o nome completo aparece dentro do menu da conta. O **menu da conta** é um `Dropdown` cujo botão mostra o primeiro nome do usuário e tem nome acessível "Menu da conta de {nome}". Ao abrir, exibe, como texto: nome completo, perfil e empresa; em seguida o botão **Sair**.
+O nome da empresa é truncado com reticências em largura máxima definida no tema (sem quebrar a barra); o nome completo aparece dentro do menu da conta. O **menu da conta** é um `Dropdown` cujo botão mostra o avatar e tem nome acessível "Menu da conta de {nome}". Ao abrir, exibe, como texto: nome completo, perfil e empresa; em seguida as ações para carregar uma foto e restaurar o avatar padrão, e o botão **Sair**.
+
+O avatar padrão é uma silhueta simples de usuário em Laranja sobre fundo branco. O usuário pode selecionar um arquivo de imagem de até 5 MB; a imagem escolhida é exibida no avatar enquanto a aplicação permanecer aberta. Arquivos inválidos não substituem o avatar atual e geram uma mensagem acessível. A ação **Usar avatar padrão** remove a pré-visualização. A seleção não é enviada ao servidor nem persistida entre sessões. Em tela estreita, a área da conta também exibe o avatar junto do nome e do perfil, com as mesmas ações de seleção e restauração, sem dropdown aninhado.
 
 ### Tela estreita (< 992 px)
 
@@ -73,6 +76,13 @@ O estado aberto/fechado fica em `useState` do layout (controlado via `expanded` 
 ### Sair
 
 O botão exibe "Saindo..." e fica desabilitado enquanto a sessão é encerrada (RNF-FE-25). Em qualquer resultado o usuário vai a `/login`; se o encerramento no servidor falhar, a tela de login exibe o aviso já previsto em [RF-FE-001](./RF-FE-001.md). Não há modal de confirmação (a ação é reversível: basta entrar de novo).
+
+### Avatar da conta
+
+- O acionador do menu em tela larga exibe o avatar; seu nome acessível continua sendo "Menu da conta de {nome}".
+- O avatar padrão usa uma silhueta laranja sobre fundo branco. Uma foto válida substitui a silhueta tanto no acionador desktop quanto na área de conta móvel.
+- As ações **Carregar foto** e **Usar avatar padrão** são operáveis por teclado e têm alvo mínimo de 44×44 px. Erros de tipo ou tamanho são anunciados sem remover o avatar atual.
+- A foto fica somente em memória durante a sessão da aplicação; não há envio à API nem armazenamento persistente.
 
 ## Estrutura da página, foco e leitores de tela
 
@@ -122,8 +132,21 @@ Cenário: Sem empresa ativa
 Cenário: Menu da conta em tela larga
   Dado um ADMIN em tela de 1280 px
   Quando ativo o botão "Menu da conta de {nome}"
-  Então vejo nome completo, "Administrador", o nome da empresa e o botão "Sair"
+  Então vejo nome completo, "Administrador", o nome da empresa e as ações do avatar
+  E vejo o botão "Sair"
   E Esc fecha o menu e devolve o foco ao botão
+
+Cenário: Avatar padrão e foto local
+  Dado um usuário autenticado sem foto selecionada
+  Então o avatar mostra uma silhueta laranja sobre fundo branco em desktop e celular
+  Quando seleciono uma imagem de até 5 MB
+  Então a pré-visualização aparece nos dois locais e não é persistida após recarregar a aplicação
+  E ao selecionar "Usar avatar padrão", a silhueta volta a aparecer
+
+Cenário: Arquivo de avatar inválido
+  Quando tento carregar um arquivo que não é imagem ou que excede 5 MB
+  Então uma mensagem acessível informa o problema
+  E o avatar selecionado anteriormente permanece inalterado
 
 Cenário: Nome de empresa longo
   Dado uma empresa com nome fantasia de 150 caracteres
@@ -211,7 +234,7 @@ RNF-FE-01, RNF-FE-05, RNF-FE-07 a RNF-FE-09, RNF-FE-13, RNF-FE-16, RNF-FE-23 a R
 Implementados na fase de testes (RNF-016). Até lá, os critérios de aceite são verificados manualmente no navegador (360, 768 e 1280 px), por teclado e com leitor de tela, e o resultado registrado no PR.
 
 - **Unitários:** filtro de `navigationItems` por perfil e por estado da empresa (com e sem empresa ativa).
-- **Componente/integração (Vitest + RTL + MSW):** menu por perfil, item ativo (`aria-current`), abrir/fechar o menu recolhido (item, `Esc`, mudança de rota), menu da conta, `Sair`, foco ao trocar de rota *versus* mudança só de query string, skip link e `AppFooter` (ano atual e "Voltar ao topo").
+- **Componente/integração (Vitest + RTL + MSW):** menu por perfil, item ativo (`aria-current`), abrir/fechar o menu recolhido (item, `Esc`, mudança de rota), menu da conta e ações do avatar (pré-visualização, rejeição de arquivo inválido e restauração), `Sair`, foco ao trocar de rota *versus* mudança só de query string, skip link e `AppFooter` (ano atual e "Voltar ao topo").
 - **Acessibilidade:** `vitest-axe` no `AppLayout` (aberto e recolhido) e na tela de login com rodapé, sem violações.
 
 ## Pontos de atenção ao revisar código gerado por IA

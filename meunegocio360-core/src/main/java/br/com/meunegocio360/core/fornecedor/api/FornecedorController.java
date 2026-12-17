@@ -49,6 +49,15 @@ public class FornecedorController {
         description = "Página de fornecedores.",
         content = @Content(schema = @Schema(implementation = PaginaFornecedorResponse.class))),
     @ApiResponse(
+        responseCode = "400",
+        description = "Parâmetros de paginação, situação ou ordenação inválidos.",
+        content =
+            @Content(
+                mediaType = "application/problem+json",
+                schema = @Schema(implementation = ProblemResponse.class),
+                examples =
+                    @ExampleObject(value = "{\"code\":\"VALIDATION_ERROR\",\"status\":400}"))),
+    @ApiResponse(
         responseCode = "403",
         description = "O perfil comercial não pode acessar fornecedores.",
         content =
@@ -153,7 +162,16 @@ public class FornecedorController {
                 mediaType = "application/problem+json",
                 schema = @Schema(implementation = ProblemResponse.class),
                 examples =
-                    @ExampleObject(value = "{\"code\":\"SUPPLIER_NOT_FOUND\",\"status\":404}")))
+                    @ExampleObject(value = "{\"code\":\"SUPPLIER_NOT_FOUND\",\"status\":404}"))),
+    @ApiResponse(
+        responseCode = "422",
+        description = "Não há empresa ativa.",
+        content =
+            @Content(
+                mediaType = "application/problem+json",
+                schema = @Schema(implementation = ProblemResponse.class),
+                examples =
+                    @ExampleObject(value = "{\"code\":\"COMPANY_NOT_ACTIVE\",\"status\":422}")))
   })
   public FornecedorResponse consultar(@PathVariable UUID id) {
     return fornecedorService.consultar(id);
@@ -191,7 +209,16 @@ public class FornecedorController {
         content =
             @Content(
                 mediaType = "application/problem+json",
-                schema = @Schema(implementation = ProblemResponse.class)))
+                schema = @Schema(implementation = ProblemResponse.class))),
+    @ApiResponse(
+        responseCode = "422",
+        description = "Não há empresa ativa.",
+        content =
+            @Content(
+                mediaType = "application/problem+json",
+                schema = @Schema(implementation = ProblemResponse.class),
+                examples =
+                    @ExampleObject(value = "{\"code\":\"COMPANY_NOT_ACTIVE\",\"status\":422}")))
   })
   public FornecedorResponse atualizar(
       @PathVariable UUID id, @Valid @RequestBody AtualizarFornecedorRequest request) {
@@ -203,6 +230,15 @@ public class FornecedorController {
   @Operation(summary = "Inativar ou reativar fornecedor.")
   @ApiResponses({
     @ApiResponse(responseCode = "200", description = "Situação atualizada."),
+    @ApiResponse(
+        responseCode = "400",
+        description = "Dados inválidos.",
+        content =
+            @Content(
+                mediaType = "application/problem+json",
+                schema = @Schema(implementation = ProblemResponse.class),
+                examples =
+                    @ExampleObject(value = "{\"code\":\"VALIDATION_ERROR\",\"status\":400}"))),
     @ApiResponse(
         responseCode = "403",
         description = "Perfil sem permissão.",
@@ -223,7 +259,16 @@ public class FornecedorController {
         content =
             @Content(
                 mediaType = "application/problem+json",
-                schema = @Schema(implementation = ProblemResponse.class)))
+                schema = @Schema(implementation = ProblemResponse.class))),
+    @ApiResponse(
+        responseCode = "422",
+        description = "Não há empresa ativa.",
+        content =
+            @Content(
+                mediaType = "application/problem+json",
+                schema = @Schema(implementation = ProblemResponse.class),
+                examples =
+                    @ExampleObject(value = "{\"code\":\"COMPANY_NOT_ACTIVE\",\"status\":422}")))
   })
   public FornecedorResponse alterarSituacao(
       @PathVariable UUID id, @Valid @RequestBody AlterarSituacaoFornecedorRequest request) {
