@@ -14,25 +14,25 @@ public class RefreshToken {
 
   @Id
   @UuidGenerator
-  @Column(name = "id", columnDefinition = "BINARY(16)")
+  @Column(name = "id")
   private UUID id;
 
-  @Column(name = "usuario_id", nullable = false, columnDefinition = "BINARY(16)")
+  @Column(name = "usuario_id", nullable = false)
   private UUID usuarioId;
 
-  @Column(name = "familia_id", nullable = false, columnDefinition = "BINARY(16)")
+  @Column(name = "familia_id", nullable = false)
   private UUID familiaId;
 
   @Column(name = "token_hash", nullable = false, unique = true, length = 64)
   private String tokenHash;
 
-  @Column(name = "expira_em", nullable = false, columnDefinition = "DATETIME(6)")
+  @Column(name = "expira_em", nullable = false)
   private Instant expiraEm;
 
-  @Column(name = "revogado_em", columnDefinition = "DATETIME(6)")
+  @Column(name = "revogado_em")
   private Instant revogadoEm;
 
-  @Column(name = "criado_em", nullable = false, columnDefinition = "DATETIME(6)")
+  @Column(name = "criado_em", nullable = false)
   private Instant criadoEm;
 
   protected RefreshToken() {}

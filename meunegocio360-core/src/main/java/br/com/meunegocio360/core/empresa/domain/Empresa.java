@@ -15,7 +15,7 @@ public class Empresa {
 
   @Id
   @UuidGenerator
-  @Column(name = "id", columnDefinition = "BINARY(16)")
+  @Column(name = "id")
   private UUID id;
 
   @Column(name = "razao_social", nullable = false, length = 150)
@@ -42,10 +42,10 @@ public class Empresa {
   @Column(nullable = false)
   private boolean ativa;
 
-  @Column(name = "criado_em", nullable = false, columnDefinition = "DATETIME(6)")
+  @Column(name = "criado_em", nullable = false)
   private Instant criadoEm;
 
-  @Column(name = "atualizado_em", nullable = false, columnDefinition = "DATETIME(6)")
+  @Column(name = "atualizado_em", nullable = false)
   private Instant atualizadoEm;
 
   @Version

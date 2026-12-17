@@ -59,8 +59,8 @@ O campo `code` é um identificador estável, em `UPPER_SNAKE_CASE`, usado pelo f
 | RNF-BE-22 | Tabelas em `snake_case` e no singular ou plural de forma consistente (padrão do projeto: **singular**, ex.: `usuario`). Toda tabela tem `id` (UUID), `criado_em`, `atualizado_em` (UTC) e `versao` (controle otimista com `@Version`). |
 | RNF-BE-23 | Restrições de integridade (`NOT NULL`, `UNIQUE`, chaves estrangeiras, índices em colunas de busca) DEVEM existir no banco, e não apenas na aplicação. |
 | RNF-BE-24 | Dados de seed apenas para o perfil `dev`, por migration ou *runner* dedicado. Nunca em `prod`. |
-| RNF-BE-25 | Na fase de testes, testes de repositório e de integração DEVEM usar MySQL real via Testcontainers, e não um banco em memória com dialeto diferente. |
-| RNF-BE-26 | Tabelas de negócio têm `empresa_id` (`NOT NULL`, chave estrangeira para `empresa`) e os índices de busca e de unicidade começam por `empresa_id` (RNF-096). Colunas de texto pesquisáveis usam *collation* `utf8mb4_0900_ai_ci` (sem distinção de maiúsculas e acentos). |
+| RNF-BE-25 | Na fase de testes, testes de repositório e de integração DEVEM usar PostgreSQL real via Testcontainers, e não um banco em memória com dialeto diferente. |
+| RNF-BE-26 | Tabelas de negócio têm `empresa_id` (`NOT NULL`, chave estrangeira para `empresa`) e os índices de busca e de unicidade começam por `empresa_id` (RNF-096). No PostgreSQL 18+, colunas de texto pesquisáveis usam *collation* ICU não determinística `app_text_ai_ci` (`und-u-ks-level1`) para ignorar maiúsculas e acentos. |
 | RNF-BE-27 | CPF e CNPJ são armazenados **somente com dígitos** (11 e 14 posições) e validados pelos dígitos verificadores em um único validador reutilizável em `shared`. A máscara é responsabilidade do frontend. |
 | RNF-BE-28 | Atualizações usam **controle otimista**: o cliente envia a `versao` lida e, se ela estiver desatualizada, a API responde `409` com `code` `VERSION_CONFLICT` (RNF-BE-22). |
 

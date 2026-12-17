@@ -79,6 +79,18 @@ public class ProblemAdvice {
         request, erro.getStatus(), erro.getCode(), erro.getTitle(), erro.getMessage(), errors);
   }
 
+  @ExceptionHandler(ErroDeNegocio.class)
+  public ResponseEntity<ProblemResponse> tratarNegocio(
+      ErroDeNegocio erro, HttpServletRequest request) {
+    List<ProblemResponse.FieldValidationError> errors =
+        erro.getField() == null
+            ? List.of()
+            : List.of(
+                new ProblemResponse.FieldValidationError(erro.getField(), erro.getFieldMessage()));
+    return resposta(
+        request, erro.getStatus(), erro.getCode(), erro.getTitle(), erro.getMessage(), errors);
+  }
+
   @ExceptionHandler(MethodArgumentNotValidException.class)
   public ResponseEntity<ProblemResponse> tratarValidacao(
       MethodArgumentNotValidException erro, HttpServletRequest request) {

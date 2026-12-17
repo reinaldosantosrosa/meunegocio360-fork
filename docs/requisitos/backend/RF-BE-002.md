@@ -147,7 +147,7 @@ Migrations novas, em sequência à `V2` (RNF-BE-20; os números abaixo são ilus
 
 | Coluna | Tipo | Restrições |
 | --- | --- | --- |
-| `id` | `BINARY(16)` | PK (`pk_empresa`) |
+| `id` | `UUID` | PK (`pk_empresa`) |
 | `razao_social` | `VARCHAR(150)` | `NOT NULL` |
 | `nome_fantasia` | `VARCHAR(150)` | `NULL` |
 | `cnpj` | `CHAR(14)` | `NOT NULL`, único (`uk_empresa_cnpj`) |
@@ -156,8 +156,9 @@ Migrations novas, em sequência à `V2` (RNF-BE-20; os números abaixo são ilus
 | `fuso_horario` | `VARCHAR(50)` | `NOT NULL`, padrão `America/Sao_Paulo` |
 | `moeda` | `CHAR(3)` | `NOT NULL`, padrão `BRL` |
 | `ativa` | `BOOLEAN` | `NOT NULL`, padrão `TRUE` |
-| `ativa_unica` | `TINYINT` | Coluna gerada: `CASE WHEN ativa THEN 1 END` (`STORED`), com índice **único** (`uk_empresa_ativa_unica`): o MySQL aceita vários `NULL`, logo só uma linha pode ter `ativa = TRUE` |
 | `criado_em`, `atualizado_em`, `versao` | conforme RNF-BE-22 | `NOT NULL` |
+
+A migration cria o índice único parcial `uk_empresa_ativa_unica` em `ativa` com predicado `WHERE ativa`, garantindo no PostgreSQL no máximo uma empresa ativa.
 
 A tabela `empresa` é a única que **não** tem `empresa_id`. Todas as tabelas de negócio criadas depois dela têm (RNF-BE-26).
 

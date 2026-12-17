@@ -1,0 +1,512 @@
+{
+  "info": {
+    "_postman_id": "7a451c2f-9f63-4c63-8f20-7bf4ec056007",
+    "name": "MeuNegocio360 - RF-BE-007 - Vendas",
+    "description": "Colecao das sete operacoes do contrato RF-BE-007. Configure accessToken, clienteId e itemCatalogoId1/itemCatalogoId2 com valores de uma empresa ativa. O token deve ser obtido pelo contrato de autenticacao RF-BE-001. A pasta Fluxo principal pode ser executada em sequencia. Para testar DELETE, execute Criar rascunho separadamente antes de Excluir rascunho; DELETE remove a venda.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "Fluxo principal",
+      "description": "Execute a listagem e depois as requisicoes de criacao, consulta, edicao, confirmacao e cancelamento. Os scripts guardam vendaId e versao nas variaveis da colecao.",
+      "item": [
+        {
+          "name": "01 - Listar vendas",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/vendas?status={{status}}&page={{page}}&size={{size}}&sort={{sort}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendas"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "{{status}}",
+                  "description": "RASCUNHO, CONFIRMADA, CANCELADA ou TODAS."
+                },
+                {
+                  "key": "q",
+                  "value": "{{q}}",
+                  "description": "Busca pelo numero ou nome do cliente.",
+                  "disabled": true
+                },
+                {
+                  "key": "clienteId",
+                  "value": "{{clienteId}}",
+                  "description": "UUID do cliente.",
+                  "disabled": true
+                },
+                {
+                  "key": "de",
+                  "value": "{{de}}",
+                  "description": "Data inicial inclusiva (AAAA-MM-DD).",
+                  "disabled": true
+                },
+                {
+                  "key": "ate",
+                  "value": "{{ate}}",
+                  "description": "Data final inclusiva (AAAA-MM-DD).",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "{{page}}",
+                  "description": "Pagina, iniciada em zero."
+                },
+                {
+                  "key": "size",
+                  "value": "{{size}}",
+                  "description": "Quantidade por pagina, de 1 a 100."
+                },
+                {
+                  "key": "sort",
+                  "value": "{{sort}}",
+                  "description": "Campo e direcao: dataVenda, numero, total ou criadoEm; asc ou desc."
+                }
+              ]
+            },
+            "description": "Listagem paginada. Os filtros q, clienteId, de e ate estao desabilitados por padrao; habilite-os quando preencher os valores."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  var body = pm.response.json();",
+                  "  pm.test('Resposta paginada', function () {",
+                  "    pm.expect(body.content).to.be.an('array');",
+                  "    pm.expect(body).to.have.property('page');",
+                  "    pm.expect(body).to.have.property('size');",
+                  "    pm.expect(body).to.have.property('totalElements');",
+                  "    pm.expect(body).to.have.property('totalPages');",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 - Criar rascunho",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clienteId\": \"{{clienteId}}\",\n  \"dataVenda\": \"2026-12-17\",\n  \"observacao\": \"Venda criada pela colecao RF-BE-007\",\n  \"itens\": [\n    {\n      \"itemCatalogoId\": \"{{itemCatalogoId1}}\",\n      \"quantidade\": \"2.500\",\n      \"precoUnitario\": \"89.90\"\n    },\n    {\n      \"itemCatalogoId\": \"{{itemCatalogoId2}}\",\n      \"quantidade\": \"1\",\n      \"precoUnitario\": \"150.00\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/vendas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendas"
+              ]
+            },
+            "description": "Cria rascunho. Informe IDs de cliente e itens ativos da mesma empresa. O servidor calcula total e totais das linhas."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) {",
+                  "  var body = pm.response.json();",
+                  "  pm.collectionVariables.set('vendaId', body.id);",
+                  "  pm.collectionVariables.set('versao', String(body.versao));",
+                  "  pm.test('Resposta e cabecalho Location', function () {",
+                  "    pm.expect(body.status).to.eql('RASCUNHO');",
+                  "    pm.expect(body.numero).to.eql(null);",
+                  "    pm.expect(body.total).to.be.a('string');",
+                  "    pm.expect(pm.response.headers.get('Location')).to.include(body.id);",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 - Consultar venda",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/vendas/{{vendaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendas",
+                "{{vendaId}}"
+              ]
+            },
+            "description": "Consulta os itens, o resumo do cliente, os totais e o historico da venda criada."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  var body = pm.response.json();",
+                  "  pm.test('Venda e itens retornados', function () {",
+                  "    pm.expect(body.id).to.eql(pm.collectionVariables.get('vendaId'));",
+                  "    pm.expect(body.itens).to.be.an('array');",
+                  "    pm.expect(body.historico).to.be.an('array');",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 - Atualizar rascunho",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clienteId\": \"{{clienteId}}\",\n  \"dataVenda\": \"2026-12-17\",\n  \"observacao\": \"Rascunho atualizado pela colecao RF-BE-007\",\n  \"itens\": [\n    {\n      \"itemCatalogoId\": \"{{itemCatalogoId1}}\",\n      \"quantidade\": \"2.500\",\n      \"precoUnitario\": \"89.90\"\n    },\n    {\n      \"itemCatalogoId\": \"{{itemCatalogoId2}}\",\n      \"quantidade\": \"1\",\n      \"precoUnitario\": \"150.00\"\n    }\n  ],\n  \"versao\": {{versao}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/vendas/{{vendaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendas",
+                "{{vendaId}}"
+              ]
+            },
+            "description": "Substitui o conjunto completo de itens do rascunho. Usa a versao salva pela requisicao anterior."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  var body = pm.response.json();",
+                  "  pm.collectionVariables.set('versao', String(body.versao));",
+                  "  pm.test('Versao atualizada', function () {",
+                  "    pm.expect(body.status).to.eql('RASCUNHO');",
+                  "    pm.expect(Number(body.versao)).to.be.above(0);",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 - Confirmar venda",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"versao\": {{versao}},\n  \"parcelas\": 3,\n  \"primeiroVencimento\": \"2027-01-17\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/vendas/{{vendaId}}/confirmacao",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendas",
+                "{{vendaId}}",
+                "confirmacao"
+              ]
+            },
+            "description": "Confirma o rascunho, atribui numero sequencial e solicita a geracao de contas a receber. RF-BE-007 fornece uma porta simulada ate RF-BE-008 integrar a geracao real."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  var body = pm.response.json();",
+                  "  pm.collectionVariables.set('versao', String(body.versao));",
+                  "  pm.test('Venda confirmada', function () {",
+                  "    pm.expect(body.status).to.eql('CONFIRMADA');",
+                  "    pm.expect(body.numero).to.be.a('number');",
+                  "    pm.expect(body.confirmadaEm).to.be.a('string');",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06 - Cancelar venda",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"versao\": {{versao}},\n  \"motivo\": \"Cliente desistiu da compra\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/vendas/{{vendaId}}/cancelamento",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendas",
+                "{{vendaId}}",
+                "cancelamento"
+              ]
+            },
+            "description": "Cancela a venda confirmada. A versao e atualizada automaticamente pela requisicao de confirmacao."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  var body = pm.response.json();",
+                  "  pm.collectionVariables.set('versao', String(body.versao));",
+                  "  pm.test('Venda cancelada e historico preservado', function () {",
+                  "    pm.expect(body.status).to.eql('CANCELADA');",
+                  "    pm.expect(body.motivoCancelamento).to.eql('Cliente desistiu da compra');",
+                  "    pm.expect(body.historico).to.be.an('array');",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Excluir rascunho",
+      "description": "Operacao isolada: execute 02 - Criar rascunho para gerar um rascunho proprio e, em seguida, esta requisicao. Nao execute para a venda usada no fluxo de confirmacao/cancelamento.",
+      "item": [
+        {
+          "name": "DELETE - Excluir somente rascunho",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/problem+json, application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/vendas/{{vendaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendas",
+                "{{vendaId}}"
+              ]
+            },
+            "description": "Exclui permanentemente somente um rascunho. Resposta esperada: 204 sem corpo."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204 sem corpo', function () {",
+                  "  pm.response.to.have.status(204);",
+                  "  pm.expect(pm.response.text()).to.eql('');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "accessToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "clienteId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "itemCatalogoId1",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "itemCatalogoId2",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "vendaId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "versao",
+      "value": "0",
+      "type": "string"
+    },
+    {
+      "key": "status",
+      "value": "TODAS",
+      "type": "string"
+    },
+    {
+      "key": "q",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "de",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "ate",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "page",
+      "value": "0",
+      "type": "string"
+    },
+    {
+      "key": "size",
+      "value": "20",
+      "type": "string"
+    },
+    {
+      "key": "sort",
+      "value": "dataVenda,desc",
+      "type": "string"
+    }
+  ]
+}
