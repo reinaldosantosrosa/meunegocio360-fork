@@ -132,3 +132,38 @@ desenvolvimento: `/dev/cliente-select`.
    confirme que o modal informa o motivo e oferece **Inativar cliente**. Em
    `/dev/cliente-select`, busque por nome/documento e selecione uma sugestão
    ativa com setas e `Enter`; confira também `Escape` e `Tab`.
+
+## Vendas
+
+O registro de vendas segue [`RF-FE-007.md`](../docs/requisitos/frontend/RF-FE-007.md)
+e o contrato da API em
+[`RF-BE-007.md`](../docs/requisitos/backend/RF-BE-007.md). A funcionalidade
+oferece listagem com filtros persistidos na URL, rascunhos editáveis, totalização
+monetária inteira, confirmação com parcelas, detalhe, histórico e cancelamento.
+O menu e as rotas são restritos a `ADMIN` e `OPERADOR_COMERCIAL`; o acesso do
+backend continua sendo a autoridade de autorização, conforme RNF-FE-13 e
+RNF-FE-16.
+
+### Verificações manuais no navegador — RF-FE-007
+
+1. **ADMIN — cálculo, confirmação e contas a receber:** abra `/vendas/nova`,
+   selecione um cliente ativo e adicione dois itens. Use quantidade `2,5` e
+   preço `89,90` para verificar `R$ 224,75`; teste também quantidade `1,5` e
+   preço `0,05`, que deve resultar em `R$ 0,08`. Salve como rascunho e confira
+   no painel de rede que quantidades e preços são decimais em string e que
+   nenhum total é enviado. Confirme com 3 parcelas e primeiro vencimento não
+   anterior à venda; confira o número da venda, os valores e vencimentos
+   retornados pelo servidor e os links para as contas a receber.
+2. **OPERADOR_COMERCIAL — consulta, edição e cancelamento:** na lista
+   `/vendas`, filtre por status, cliente e período; confirme que os parâmetros
+   permanecem na URL após recarregar. Abra um rascunho, altere-o e confirme a
+   persistência; teste também excluir um rascunho. Em uma venda confirmada,
+   cancele informando um motivo com pelo menos 5 caracteres e confira o status,
+   a faixa com motivo e autor, o histórico e a ausência de links financeiros.
+   Se houver uma conta a receber paga, confirme que a API bloqueia o
+   cancelamento e que a mensagem específica mantém o modal aberto.
+3. **OPERADOR_FINANCEIRO — restrição de acesso e responsividade:** confirme que
+   o menu não exibe **Vendas** e que abrir `/vendas` diretamente mostra
+   **Acesso negado**. Repita em viewport de 360 px com navegação por teclado:
+   os campos devem ter rótulos e mensagens acessíveis e a tabela de itens deve
+   se adaptar sem rolagem horizontal da página.

@@ -11,6 +11,7 @@ export function ClienteSelect({
   invalid = false,
   disabled = false,
   label,
+  inputRef,
 }) {
   const [debouncedSearch, setDebouncedSearch] = useState('')
   const [isOpen, setIsOpen] = useState(false)
@@ -54,6 +55,7 @@ export function ClienteSelect({
       listLabel="Sugestões de clientes ativos"
       invalid={invalid}
       disabled={disabled}
+      inputRef={inputRef}
       isPending={query.isPending}
       isError={query.isError}
       onRetry={() => query.refetch()}

@@ -18,6 +18,7 @@ export function SearchCombobox({
   listLabel,
   invalid = false,
   disabled = false,
+  inputRef,
   isPending = false,
   isError = false,
   onRetry,
@@ -112,6 +113,7 @@ export function SearchCombobox({
         autoComplete="off"
         value={searchText}
         disabled={disabled}
+        ref={inputRef}
         isInvalid={invalid}
         aria-invalid={invalid}
         aria-autocomplete="list"

@@ -46,10 +46,19 @@ const FornecedorSelectDemoPage = lazy(() =>
     feature.carregarPaginaDemonstracaoFornecedorSelect(),
   ),
 )
+const VendasPage = lazy(() =>
+  import('../vendas/index.js').then((feature) =>
+    feature.carregarPaginaVendas(),
+  ),
+)
+const VendaPage = lazy(() =>
+  import('../vendas/index.js').then((feature) => feature.carregarPaginaVenda()),
+)
 const NotFoundPage = lazy(() => import('../../shared/ui/NotFoundPage.jsx'))
 
 const CLIENTES_ROLES = [PERFIS.ADMIN, PERFIS.OPERADOR_COMERCIAL]
 const FORNECEDORES_ROLES = [PERFIS.ADMIN, PERFIS.OPERADOR_FINANCEIRO]
+const VENDAS_ROLES = [PERFIS.ADMIN, PERFIS.OPERADOR_COMERCIAL]
 
 function EmpresaLoadErrorPage({ onRetry }) {
   usePageTitle('Empresa')
@@ -189,6 +198,36 @@ function CompanyResolvedRoutes() {
               }
             />
           )}
+          <Route
+            path="/vendas"
+            element={
+              <RequireEmpresa>
+                <RequireRole roles={VENDAS_ROLES}>
+                  <VendasPage />
+                </RequireRole>
+              </RequireEmpresa>
+            }
+          />
+          <Route
+            path="/vendas/nova"
+            element={
+              <RequireEmpresa>
+                <RequireRole roles={VENDAS_ROLES}>
+                  <VendaPage />
+                </RequireRole>
+              </RequireEmpresa>
+            }
+          />
+          <Route
+            path="/vendas/:id"
+            element={
+              <RequireEmpresa>
+                <RequireRole roles={VENDAS_ROLES}>
+                  <VendaPage />
+                </RequireRole>
+              </RequireEmpresa>
+            }
+          />
           <Route
             path="*"
             element={
