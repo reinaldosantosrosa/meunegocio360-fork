@@ -385,6 +385,10 @@ body {
   overflow-wrap: anywhere;
 }
 
+.sale-total-box {
+  background-color: var(--bs-body-bg);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -393,6 +397,34 @@ body {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .sale-item-table {
+    display: block;
+    width: 100%;
+  }
+
+  .sale-item-table thead {
+    display: none;
+  }
+
+  .sale-item-table tbody {
+    display: block;
+  }
+
+  .sale-item-table tbody tr {
+    display: block;
+    margin-bottom: 1rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius);
+  }
+
+  .sale-item-table tbody td {
+    display: block;
+    width: 100%;
+    border: 0;
   }
 }
 

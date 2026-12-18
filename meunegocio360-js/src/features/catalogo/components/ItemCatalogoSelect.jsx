@@ -1,10 +1,7 @@
 import { useState } from 'react'
-import { formatarPrecoBRL } from '../../../shared/lib/preco.js'
+import { formatarMoeda } from '../../../shared/lib/money.js'
 import { SearchCombobox } from '../../../shared/ui/SearchCombobox.jsx'
 import { useBuscaItensCatalogo } from '../hooks/useBuscaItensCatalogo.js'
-
-const itemKey = (item) => item.id
-const itemLabel = (item) => item?.nome ?? ''
 
 export function ItemCatalogoSelect({
   value,
@@ -12,6 +9,7 @@ export function ItemCatalogoSelect({
   tipo,
   invalid = false,
   disabled = false,
+  inputRef,
   label = 'Item do catálogo',
 }) {
   const [debouncedSearch, setDebouncedSearch] = useState('')
@@ -24,13 +22,12 @@ export function ItemCatalogoSelect({
     size: 10,
     enabled: isOpen && debouncedSearch.length >= 2,
   })
-  const suggestions = query.data?.content ?? []
 
   return (
     <SearchCombobox
       value={value}
       valueLabel={value?.nome ?? ''}
-      getOptionLabel={itemLabel}
+      getOptionLabel={(item) => item?.nome ?? ''}
       onChange={(item) =>
         onChange(
           item
@@ -39,6 +36,7 @@ export function ItemCatalogoSelect({
                 nome: item.nome,
                 codigo: item.codigo,
                 tipo: item.tipo,
+                unidade: item.unidade,
                 preco: item.preco,
               }
             : null,
@@ -46,15 +44,15 @@ export function ItemCatalogoSelect({
       }
       onSearchChange={setDebouncedSearch}
       onOpenChange={setIsOpen}
-      options={suggestions}
-      getOptionKey={itemKey}
+      options={query.data?.content ?? []}
+      getOptionKey={(item) => item.id}
       renderOption={(item) => (
         <>
           <span className="d-block">{item.nome}</span>
           <small className="d-block">
             {item.codigo || 'Sem código'} ·{' '}
             {item.tipo === 'PRODUTO' ? 'Produto' : 'Serviço'} ·{' '}
-            {formatarPrecoBRL(item.preco)}
+            {formatarMoeda(item.preco)}
           </small>
         </>
       )}
@@ -62,6 +60,7 @@ export function ItemCatalogoSelect({
       listLabel="Sugestões de itens ativos"
       invalid={invalid}
       disabled={disabled}
+      inputRef={inputRef}
       isPending={query.isPending}
       isError={query.isError}
       onRetry={() => query.refetch()}
