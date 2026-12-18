@@ -9,6 +9,7 @@ export function ListToolbar({
   onClear,
   hasFilters,
   searchIdPrefix = 'clientes',
+  searchLabel = 'Buscar por nome ou documento',
 }) {
   const [searchText, setSearchText] = useState(query)
 
@@ -26,7 +27,7 @@ export function ListToolbar({
         className="col-12 col-lg-6"
         controlId={`${searchIdPrefix}-busca`}
       >
-        <Form.Label>Buscar por nome ou documento</Form.Label>
+        <Form.Label>{searchLabel}</Form.Label>
         <Form.Control
           type="search"
           value={searchText}

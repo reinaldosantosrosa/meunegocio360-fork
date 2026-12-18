@@ -11,6 +11,8 @@ import { AppFooter } from '../../../shared/ui/AppFooter.jsx'
 import { useAuth } from '../../auth/index.js'
 import { EmpresaContext } from '../context/EmpresaContext.js'
 
+const MAX_AVATAR_FILE_SIZE = 5 * 1024 * 1024
+
 function MenuIcon() {
   return (
     <svg
@@ -59,6 +61,27 @@ function SearchIcon() {
   )
 }
 
+function UserAvatar({ imageUrl, className = '' }) {
+  return (
+    <span
+      className={`app-account-avatar ${className}`.trim()}
+      aria-hidden="true"
+    >
+      {imageUrl ? (
+        <img src={imageUrl} alt="" />
+      ) : (
+        <svg viewBox="0 0 24 24" focusable="false">
+          <circle cx="12" cy="8" r="4" fill="currentColor" />
+          <path
+            d="M4.5 21c0-4.1 3.2-7.5 7.5-7.5s7.5 3.4 7.5 7.5"
+            fill="currentColor"
+          />
+        </svg>
+      )}
+    </span>
+  )
+}
+
 function SignOutButton({ isSigningOut, onSignOut, className = '' }) {
   return (
     <Button
@@ -96,6 +119,9 @@ export function AppLayout({ children }) {
   const location = useLocation()
   const [expanded, setExpanded] = useState(false)
   const [isSigningOut, setIsSigningOut] = useState(false)
+  const [avatarUrl, setAvatarUrl] = useState(null)
+  const [avatarError, setAvatarError] = useState('')
+  const avatarInputRef = useRef(null)
   const toggleRef = useRef(null)
   const collapseRef = useRef(null)
   const mainRef = useRef(null)
@@ -103,7 +129,6 @@ export function AppLayout({ children }) {
   const previousPathRef = useRef(location.pathname)
   const hasActiveCompany = empresaStatus === 'ativa'
   const accountName = user?.nome || user?.email || 'Usuário'
-  const firstName = accountName.trim().split(/\s+/)[0]
   const profileLabel = ACCESS_PROFILE_LABELS[user?.perfil] || 'Usuário'
   const companyName =
     empresa?.nomeFantasia ||
@@ -119,6 +144,11 @@ export function AppLayout({ children }) {
     empresaStatus === 'ausente' && user?.perfil === ACCESS_PROFILES.ADMIN
       ? '/empresa/cadastro'
       : '/'
+
+  useEffect(() => {
+    if (!avatarUrl) return undefined
+    return () => URL.revokeObjectURL(avatarUrl)
+  }, [avatarUrl])
 
   useEffect(() => {
     if (previousPathRef.current === location.pathname) return
@@ -190,6 +220,39 @@ export function AppLayout({ children }) {
     }
   }
 
+  function openAvatarPicker() {
+    if (avatarInputRef.current) {
+      avatarInputRef.current.value = ''
+      avatarInputRef.current.click()
+    }
+  }
+
+  function handleAvatarSelection(event) {
+    const file = event.currentTarget.files?.[0]
+    if (!file) return
+
+    if (!file.type.startsWith('image/')) {
+      setAvatarError('Selecione um arquivo de imagem.')
+      event.currentTarget.value = ''
+      return
+    }
+
+    if (file.size > MAX_AVATAR_FILE_SIZE) {
+      setAvatarError('A imagem deve ter no máximo 5 MB.')
+      event.currentTarget.value = ''
+      return
+    }
+
+    setAvatarUrl(URL.createObjectURL(file))
+    setAvatarError('')
+  }
+
+  function resetAvatar() {
+    setAvatarUrl(null)
+    setAvatarError('')
+    if (avatarInputRef.current) avatarInputRef.current.value = ''
+  }
+
   return (
     <div className="app-shell">
       <a
@@ -202,6 +265,16 @@ export function AppLayout({ children }) {
       >
         Ir para o conteúdo principal
       </a>
+
+      <input
+        ref={avatarInputRef}
+        type="file"
+        accept="image/*"
+        className="visually-hidden"
+        tabIndex="-1"
+        aria-hidden="true"
+        onChange={handleAvatarSelection}
+      />
 
       <header>
         <Navbar
@@ -253,23 +326,46 @@ export function AppLayout({ children }) {
               </Nav>
 
               <div className="app-navbar-meta d-none d-lg-flex">
-                {hasActiveCompany && (
+                {/* {hasActiveCompany && (
                   <span className="app-navbar-company" title={companyName}>
                     {companyName}
                   </span>
-                )}
+                )} */}
                 <Dropdown align="end">
                   <Dropdown.Toggle
                     variant="link"
                     className="app-account-toggle"
                     aria-label={`Menu da conta de ${accountName}`}
                   >
-                    {firstName}
+                    <UserAvatar imageUrl={avatarUrl} />
                   </Dropdown.Toggle>
                   <Dropdown.Menu className="app-account-menu">
                     <Dropdown.Header>{accountName}</Dropdown.Header>
-                    <span className="dropdown-item-text">{profileLabel}</span>
-                    <span className="dropdown-item-text">{companyName}</span>
+                    <span className="dropdown-item-text">Usuário: {profileLabel}</span>
+                    <span className="dropdown-item-text">Empresa: {companyName}</span>
+                    <Dropdown.Divider />
+                    <Dropdown.Item
+                      as="button"
+                      type="button"
+                      className="app-account-action"
+                      onClick={openAvatarPicker}
+                    >
+                      Carregar foto
+                    </Dropdown.Item>
+                    <Dropdown.Item
+                      as="button"
+                      type="button"
+                      className="app-account-action"
+                      onClick={resetAvatar}
+                      disabled={!avatarUrl}
+                    >
+                      Usar avatar padrão
+                    </Dropdown.Item>
+                    {avatarError && (
+                      <div className="dropdown-item-text" role="alert">
+                        {avatarError}
+                      </div>
+                    )}
                     <Dropdown.Divider />
                     <div className="px-3 py-2">
                       <SignOutButton
@@ -283,11 +379,38 @@ export function AppLayout({ children }) {
               </div>
 
               <div className="app-mobile-account d-lg-none">
-                <span className="app-mobile-account-company">
+                {/* <span className="app-mobile-account-company">
                   {companyName}
-                </span>
-                <span>{accountName}</span>
-                <span>{profileLabel}</span>
+                </span> */}
+                <div className="app-mobile-account-identity">
+                  <UserAvatar imageUrl={avatarUrl} />
+                  <div>
+                    <span className="d-block">{accountName}</span>
+                    <span className="d-block">{profileLabel}</span>
+                  </div>
+                </div>
+                <Button
+                  type="button"
+                  variant="outline-dark"
+                  className="min-touch-target w-100"
+                  onClick={openAvatarPicker}
+                >
+                  Carregar foto
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline-dark"
+                  className="min-touch-target w-100"
+                  onClick={resetAvatar}
+                  disabled={!avatarUrl}
+                >
+                  Usar avatar padrão
+                </Button>
+                {avatarError && (
+                  <div className="text-danger" role="alert">
+                    {avatarError}
+                  </div>
+                )}
                 <SignOutButton
                   isSigningOut={isSigningOut}
                   onSignOut={handleSignOut}
