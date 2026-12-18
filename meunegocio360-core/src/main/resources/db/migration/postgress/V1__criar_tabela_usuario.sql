@@ -1,8 +1,24 @@
-CREATE COLLATION mn360_ci_ai (
+CREATE COLLATION IF NOT EXISTS mn360_ci_ai (
     provider = icu,
     locale = 'und-u-ks-level1',
     deterministic = false
 );
+
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1
+        FROM pg_catalog.pg_collation
+        WHERE collname = 'mn360_ci_ai'
+          AND collnamespace = current_schema()::regnamespace
+          AND collprovider = 'i'
+          AND NOT collisdeterministic
+          AND colllocale = 'und-u-ks-level1'
+    ) THEN
+        RAISE EXCEPTION 'Collation mn360_ci_ai exists with an unexpected configuration';
+    END IF;
+END
+$$;
 
 CREATE TABLE usuario (
     id UUID NOT NULL,
