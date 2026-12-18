@@ -17,11 +17,11 @@ Como **usuário cadastrado do sistema**, quero **entrar com meu e-mail e minha s
 
 ## Dependências introduzidas
 
-O `pom.xml` gerado já contém a **base**: web MVC, Spring Data JPA, Spring Security, validação, springdoc, DevTools, driver MySQL e os *starters* de teste. Este requisito introduz (RNF-015):
+O `pom.xml` gerado já contém a **base**: web MVC, Spring Data JPA, Spring Security, validação, springdoc, DevTools, driver PostgreSQL e os *starters* de teste. Este requisito introduz (RNF-015):
 
 | Dependência | Para quê |
 | --- | --- |
-| Flyway (`flyway-core` + `flyway-mysql`) | Migrations de banco (RNF-BE-20) |
+| Flyway (`flyway-core` + `flyway-database-postgresql`) | Migrations de banco (RNF-BE-20) |
 | `spring-boot-starter-oauth2-resource-server` | Validação de JWT (Nimbus) no `SecurityFilterChain` e emissão com `JwtEncoder` |
 | Spring Boot Actuator | *Health check* (RNF-051, RNF-104) |
 | Spotless | Formatação (RNF-082) |
@@ -126,29 +126,29 @@ Migration `V1__criar_tabela_usuario.sql` (nomes ilustrativos):
 
 | Coluna | Tipo | Restrições |
 | --- | --- | --- |
-| `id` | `BINARY(16)` (UUID) | PK |
+| `id` | `UUID` | PK |
 | `nome` | `VARCHAR(120)` | `NOT NULL` |
 | `email` | `VARCHAR(160)` | `NOT NULL`, `UNIQUE` |
 | `senha_hash` | `VARCHAR(100)` | `NOT NULL` (BCrypt, formato `{bcrypt}...`) |
 | `perfil` | `VARCHAR(20)` | `NOT NULL` (`ADMIN`, `USUARIO`) |
 | `ativo` | `BOOLEAN` | `NOT NULL`, padrão `TRUE` |
 | `tentativas_falhas` | `INT` | `NOT NULL`, padrão `0` |
-| `bloqueado_ate` | `DATETIME(6)` | nulo (UTC) |
-| `ultimo_login_em` | `DATETIME(6)` | nulo (UTC) |
-| `criado_em`, `atualizado_em` | `DATETIME(6)` | `NOT NULL` (UTC) |
+| `bloqueado_ate` | `TIMESTAMP(6)` | nulo; UTC aplicado pelo conversor JPA |
+| `ultimo_login_em` | `TIMESTAMP(6)` | nulo; UTC aplicado pelo conversor JPA |
+| `criado_em`, `atualizado_em` | `TIMESTAMP(6)` | `NOT NULL`; UTC aplicado pelo conversor JPA |
 | `versao` | `BIGINT` | `NOT NULL` (controle otimista) |
 
 Migration `V2__criar_tabela_refresh_token.sql`:
 
 | Coluna | Tipo | Restrições |
 | --- | --- | --- |
-| `id` | `BINARY(16)` (UUID) | PK |
-| `usuario_id` | `BINARY(16)` | `NOT NULL`, FK para `usuario`, indexada |
-| `familia_id` | `BINARY(16)` | `NOT NULL`, indexada (agrupa a cadeia de rotações de uma sessão) |
+| `id` | `UUID` | PK |
+| `usuario_id` | `UUID` | `NOT NULL`, FK para `usuario`, indexada |
+| `familia_id` | `UUID` | `NOT NULL`, indexada (agrupa a cadeia de rotações de uma sessão) |
 | `token_hash` | `CHAR(64)` | `NOT NULL`, `UNIQUE` (SHA-256 em hexadecimal) |
-| `expira_em` | `DATETIME(6)` | `NOT NULL` (UTC) |
-| `revogado_em` | `DATETIME(6)` | nulo (UTC); preenchido na rotação, no logout ou na revogação da família |
-| `criado_em` | `DATETIME(6)` | `NOT NULL` (UTC) |
+| `expira_em` | `TIMESTAMP(6)` | `NOT NULL`; UTC aplicado pelo conversor JPA |
+| `revogado_em` | `TIMESTAMP(6)` | nulo; UTC aplicado pelo conversor JPA, preenchido na rotação, no logout ou na revogação da família |
+| `criado_em` | `TIMESTAMP(6)` | `NOT NULL`; UTC aplicado pelo conversor JPA |
 
 Tokens expirados ou revogados há mais de 30 dias DEVEM ser removidos por uma rotina agendada (`@Scheduled`). Não registrar IP nem *user-agent* (minimização de dados, RNF-025).
 
@@ -246,7 +246,7 @@ Implementados na fase de testes (RNF-016). Até lá, os critérios de aceite sã
 
 - **Unitários** (sem Spring): casos de uso de login, refresh e logout (sucesso, senha errada, usuário inexistente, inativo, bloqueio e desbloqueio por tempo, rotação, expiração, reuso e revogação de família), usando um `Clock` injetável; emissão e validação do JWT (expirado, adulterado, `alg` errado).
 - **Web** (`MockMvc`): contrato de todos os endpoints, atributos do cookie, formato `problem+json`, cabeçalhos `Retry-After` e `WWW-Authenticate`, verificação de `Origin`.
-- **Integração** (Testcontainers MySQL + Flyway): migrations aplicam-se do zero, unicidade de e-mail e de `token_hash`, fluxo completo login → `me` → refresh → logout, reuso de token.
+- **Integração** (Testcontainers PostgreSQL + Flyway): migrations aplicam-se do zero, unicidade de e-mail e de `token_hash`, fluxo completo login → `me` → refresh → logout, reuso de token.
 - **Segurança:** mesma resposta (corpo e status) para e-mail inexistente e senha incorreta; endpoint arbitrário sem token retorna 401; o valor do refresh token nunca é gravado em claro no banco nem aparece em logs.
 - **Concorrência:** duas renovações simultâneas com o mesmo refresh token não podem produzir dois tokens válidos (apenas uma vence; a outra recebe 401).
 - **Arquitetura:** regra de camadas (ArchUnit) para a feature `auth`.

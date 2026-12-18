@@ -1,16 +1,17 @@
 CREATE TABLE refresh_token (
-    id BINARY(16) NOT NULL,
-    usuario_id BINARY(16) NOT NULL,
-    familia_id BINARY(16) NOT NULL,
+    id UUID NOT NULL,
+    usuario_id UUID NOT NULL,
+    familia_id UUID NOT NULL,
     token_hash CHAR(64) NOT NULL,
-    expira_em DATETIME(6) NOT NULL,
-    revogado_em DATETIME(6) NULL,
-    criado_em DATETIME(6) NOT NULL,
+    expira_em TIMESTAMP(6) NOT NULL,
+    revogado_em TIMESTAMP(6) NULL,
+    criado_em TIMESTAMP(6) NOT NULL,
     CONSTRAINT pk_refresh_token PRIMARY KEY (id),
     CONSTRAINT uk_refresh_token_hash UNIQUE (token_hash),
     CONSTRAINT fk_refresh_token_usuario
-        FOREIGN KEY (usuario_id) REFERENCES usuario (id),
-    INDEX idx_refresh_token_usuario (usuario_id),
-    INDEX idx_refresh_token_familia (familia_id),
-    INDEX idx_refresh_token_limpeza (expira_em, revogado_em)
+        FOREIGN KEY (usuario_id) REFERENCES usuario (id)
 );
+
+CREATE INDEX idx_refresh_token_usuario ON refresh_token (usuario_id);
+CREATE INDEX idx_refresh_token_familia ON refresh_token (familia_id);
+CREATE INDEX idx_refresh_token_limpeza ON refresh_token (expira_em, revogado_em);

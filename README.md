@@ -60,9 +60,9 @@ Decisões novas e relevantes DEVEM ser registradas como ADR em `docs/adr/` (ver 
 | Camada | Tecnologia |
 | --- | --- |
 | Backend (cada serviço) | Java 17+, Spring Boot 4.x (Spring MVC), Spring Security, Spring Data JPA, springdoc-openapi, Maven Wrapper |
-| Banco de dados | MySQL 8.x, um banco por serviço |
+| Banco de dados | PostgreSQL 18+, um banco por serviço |
 | Frontend | React 19, Vite, JavaScript, Bootstrap 5 |
-| Ambiente local | Docker Compose (MySQL) |
+| Ambiente local | Docker Compose (PostgreSQL) |
 | Implantação | Netlify (frontend) e Render (backend, via Docker) |
 | IDE | Visual Studio Code, com extensões de linguagem e de assistente de IA |
 
@@ -83,7 +83,7 @@ meunegocio360/
 ├── meunegocio360-suprimentos/    # (futuro) microsserviço Suprimentos
 ├── meunegocio360-js/             # frontend único (React + Vite)
 │   └── .env.example              # variáveis públicas do frontend (VITE_*)
-├── compose.yaml                  # infraestrutura local (MySQL do Núcleo)
+├── compose.yaml                  # infraestrutura local (PostgreSQL do Núcleo)
 ├── .env.example                  # variáveis de ambiente do backend e do compose
 ├── .gitignore                    # ignora .env e arquivos locais
 ├── AGENTS.md                     # instruções de contexto para assistentes de IA
@@ -141,7 +141,7 @@ JDK 17 ou superior, Node.js (versão LTS) com npm, Docker com Docker Compose, Gi
 cp .env.example .env
 cp meunegocio360-js/.env.example meunegocio360-js/.env.local
 
-# 2. Banco de dados do Núcleo (MySQL em contêiner)
+# 2. Banco de dados do Núcleo (PostgreSQL em contêiner)
 docker compose up -d
 
 # 3. Backend (na pasta do serviço; no Windows use mvnw.cmd)
@@ -156,11 +156,13 @@ npm run dev
 
 A descrição de cada variável está comentada em [`.env.example`](./.env.example) e em [`meunegocio360-js/.env.example`](./meunegocio360-js/.env.example). Com tudo no ar: backend em `http://localhost:8080` (Swagger UI em `/swagger-ui.html`) e frontend em `http://localhost:5173`. Endpoints e telas existem à medida que os requisitos são implementados.
 
+O PostgreSQL usa um volume novo (`core-postgres-data`). Dados que eventualmente existam no volume antigo do MySQL não são importados nem apagados por esta mudança; a migração de dados deve ser feita separadamente antes de remover esse volume antigo.
+
 ### Comandos úteis
 
 | Onde | Comando | Para quê |
 | --- | --- | --- |
-| Raiz | `docker compose up -d` / `docker compose down` | Sobe / para o MySQL (mantém os dados). |
+| Raiz | `docker compose up -d` / `docker compose down` | Sobe / para o PostgreSQL (mantém os dados). |
 | Raiz | `docker compose down -v` | Para e **apaga** os dados locais do banco. |
 | `meunegocio360-core` | `./mvnw verify` | Compila e executa as verificações do backend. |
 | `meunegocio360-core` | `./mvnw spotless:apply` | Formata o código (disponível a partir de [RF-BE-001](./docs/requisitos/backend/RF-BE-001.md)). |
@@ -172,7 +174,7 @@ Scripts de teste serão acrescentados na fase de testes (ver [Contribuições](#
 
 ### Verificação manual da autenticação no Postman (RF-BE-001)
 
-1. Copie `.env.example` para `.env` e preencha `DB_PASSWORD`, `MYSQL_ROOT_PASSWORD`, `JWT_SECRET` (ao menos 32 bytes) e as três senhas `SEED_*` (8 a 72 caracteres). Para testar por HTTP local, configure `APP_AUTH_COOKIE_SECURE=false`; essa opção só é permitida no perfil `dev`.
+1. Copie `.env.example` para `.env` e preencha `DB_PASSWORD`, `JWT_SECRET` (ao menos 32 bytes) e as três senhas `SEED_*` (8 a 72 caracteres). Para testar por HTTP local, configure `APP_AUTH_COOKIE_SECURE=false`; essa opção só é permitida no perfil `dev`.
 2. Execute `docker compose up -d` e inicie o backend com o perfil `dev`. Crie um ambiente Postman com `baseUrl=http://localhost:8080` e `accessToken` vazio.
 3. Envie `POST {{baseUrl}}/api/v1/auth/login`, com `Content-Type: application/json` e corpo `{"email":"admin@meunegocio360.com.br","senha":"{{senhaAdmin}}"}`. Guarde a senha de seed em variável local/secret do Postman. Verifique `200`, `tokenType`, `expiresIn` e `usuario`; o `accessToken` deve ser salvo na variável de ambiente. O refresh deve aparecer somente no cookie `mn360_refresh`.
 4. Envie `GET {{baseUrl}}/api/v1/auth/me`; na aba **Authorization**, escolha autenticação por token e informe `{{accessToken}}`. Espere `200` e os mesmos dados de `usuario`. Sem autenticação, espere `401`, `WWW-Authenticate` e `application/problem+json`.
@@ -225,6 +227,43 @@ Pré-requisitos: migrations V1–V7 aplicadas, empresa ativa cadastrada, aplica�
 3. **OPERADOR_FINANCEIRO — acesso negado:** autentique-se com `financeiro@meunegocio360.com.br` e envie `GET {{baseUrl}}/api/v1/categorias` e `GET {{baseUrl}}/api/v1/itens-catalogo`; ambas devem responder `403`, `code:"ACCESS_DENIED"` e `Content-Type: application/problem+json`. Confirme também o bloqueio de escrita com `POST /api/v1/categorias` e corpo `{"nome":"Sem permissão"}`; espere `403 ACCESS_DENIED`.
 
 Os três perfis de desenvolvimento (`admin@meunegocio360.com.br`, `usuario@meunegocio360.com.br` e `financeiro@meunegocio360.com.br`) e as variáveis secretas das senhas estão descritos na seção de Postman do RF-BE-002 acima. Não use `docker compose down -v` em banco com dados que devam ser preservados.
+
+### Vendas no Postman (RF-BE-007)
+
+Use uma empresa ativa, um cliente ativo e itens ativos no catálogo. Configure `baseUrl=http://localhost:8080` e `accessToken` obtido pelo login de `ADMIN` ou `OPERADOR_COMERCIAL`.
+
+1. **Criar rascunho de venda:** envie `POST {{baseUrl}}/api/v1/vendas` com:
+   ```json
+   {
+     "clienteId": "6c1f0a52-3b7e-4f0e-9a3e-2f7a1d5b8c90",
+     "dataVenda": "2026-12-10",
+     "observacao": "Entrega na loja",
+     "itens": [
+       {"itemCatalogoId": "9d3e7c10-5c2a-4a8e-8d1b-3a9f6e2b7c44", "quantidade": "2.500", "precoUnitario": "89.90"},
+       {"itemCatalogoId": "b1c2d3e4-5678-4abc-8123-abcdef123456", "quantidade": "1", "precoUnitario": "150.00"}
+     ]
+   }
+   ```
+   Espere `201`, `Location`, `status:"RASCUNHO"`, `numero:null` e `total:"374.75"`. Salve `id` e `versao`.
+
+2. **Confirmar a venda:** envie `POST {{baseUrl}}/api/v1/vendas/{{vendaId}}/confirmacao` com:
+   ```json
+   {
+     "versao": 0,
+     "parcelas": 3,
+     "primeiroVencimento": "2027-01-10"
+   }
+   ```
+   Espere `200`, `status:"CONFIRMADA"`, número sequencial, confirmação e o histórico `VENDA_CONFIRMADA`. Antes do RF-BE-008 real, a geração das contas é exercitada pela implementação simulada da porta `ContasReceberDaVenda`.
+
+3. **Cancelar a venda:** após confirmar, envie `POST {{baseUrl}}/api/v1/vendas/{{vendaId}}/cancelamento` com:
+   ```json
+   {
+     "versao": 1,
+     "motivo": "Cliente desistiu da compra"
+   }
+   ```
+   Espere `200`, `status:"CANCELADA"`, campos de cancelamento preenchidos e histórico com `VENDA_CONFIRMADA` e `VENDA_CANCELADA`. Conta paga, quando implementada pelo RF-BE-008, deve bloquear o cancelamento com `422 SALE_HAS_PAID_RECEIVABLES`.
 
 ### Conceitos de DevOps (introdutórios)
 
@@ -297,7 +336,7 @@ git switch -c feat/rf-be-001-login
 ## 7. Implantação
 
 ```
-Navegador ──► Netlify (SPA estática + repasse de /api/*) ──► Render (backend em Docker) ──► MySQL
+Navegador ──► Netlify (SPA estática + repasse de /api/*) ──► Render (backend em Docker) ──► PostgreSQL
 ```
 
 Os requisitos de implantação estão em [RNF-100 a RNF-105](./docs/requisitos/GERAIS.md#311-implantação). Para o ambiente próprio do seu fork, crie os serviços abaixo apontando para o **seu fork** e a branch do requisito.
@@ -334,7 +373,7 @@ No painel do Render, crie um **Web Service** com *Language* `Docker`, *Root Dire
 
 As variáveis do seed de desenvolvimento (`SEED_*`) NÃO são configuradas em produção.
 
-**Banco de dados.** O Render **não oferece MySQL gerenciado** (apenas PostgreSQL e Key Value). Há duas alternativas para manter o MySQL: (1) um *Private Service* com a imagem Docker do MySQL e disco persistente no `/var/lib/mysql`, seguindo o [guia do Render](https://render.com/docs/deploy-mysql); ou (2) um serviço de MySQL gerenciado de um provedor externo, informando a URL em `DB_URL`. Instâncias gratuitas do Render não possuem disco persistente nem recebem tráfego de rede privada, portanto a opção (1) exige instância paga.
+**Banco de dados.** Use PostgreSQL 18 ou superior em produção. No Render, configure um banco PostgreSQL gerenciado e forneça os dados de conexão em `DB_URL`, `DB_USER` e `DB_PASSWORD`. Para outros provedores, use uma instância PostgreSQL compatível e mantenha as credenciais apenas nas variáveis do ambiente de produção.
 
 ### 7.2 Frontend no Netlify
 

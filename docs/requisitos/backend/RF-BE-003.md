@@ -102,10 +102,10 @@ Migration `V5__criar_tabela_cliente.sql` (nomes ilustrativos; o número segue a 
 
 | Coluna | Tipo | Restrições |
 | --- | --- | --- |
-| `id` | `BINARY(16)` | PK (`pk_cliente`) |
-| `empresa_id` | `BINARY(16)` | `NOT NULL`, FK para `empresa` (`fk_cliente_empresa`) |
+| `id` | `UUID` | PK (`pk_cliente`) |
+| `empresa_id` | `UUID` | `NOT NULL`, FK para `empresa` (`fk_cliente_empresa`) |
 | `tipo_pessoa` | `VARCHAR(10)` | `NOT NULL` (`FISICA`, `JURIDICA`) |
-| `nome` | `VARCHAR(150)` | `NOT NULL`, *collation* `utf8mb4_0900_ai_ci` |
+| `nome` | `VARCHAR(150)` | `NOT NULL`, *collation* ICU `app_text_ai_ci` (sem distinção de maiúsculas e acentos) |
 | `documento` | `VARCHAR(14)` | `NOT NULL` |
 | `email` | `VARCHAR(160)` | `NULL` |
 | `telefone` | `VARCHAR(11)` | `NULL` |

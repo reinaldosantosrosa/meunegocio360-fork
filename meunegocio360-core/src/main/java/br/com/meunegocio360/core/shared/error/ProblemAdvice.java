@@ -80,6 +80,15 @@ public class ProblemAdvice {
   }
 
   @ExceptionHandler(ErroDeNegocio.class)
+  public ResponseEntity<ProblemResponse> tratarNegocio(
+      ErroDeNegocio erro, HttpServletRequest request) {
+    List<ProblemResponse.FieldValidationError> errors =
+        erro.getField() == null
+            ? List.of()
+            : List.of(
+                new ProblemResponse.FieldValidationError(erro.getField(), erro.getFieldMessage()));
+    return resposta(
+        request, erro.getStatus(), erro.getCode(), erro.getTitle(), erro.getMessage(), errors);
   public ResponseEntity<ProblemResponse> tratarErroDeNegocio(
       ErroDeNegocio erro, HttpServletRequest request) {
     return resposta(
