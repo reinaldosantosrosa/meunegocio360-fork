@@ -54,11 +54,32 @@ const VendasPage = lazy(() =>
 const VendaPage = lazy(() =>
   import('../vendas/index.js').then((feature) => feature.carregarPaginaVenda()),
 )
+const CatalogoPage = lazy(() =>
+  import('../catalogo/index.js').then((feature) =>
+    feature.carregarPaginaCatalogo(),
+  ),
+)
+const CatalogoFormPage = lazy(() =>
+  import('../catalogo/index.js').then((feature) =>
+    feature.carregarPaginaFormularioCatalogo(),
+  ),
+)
+const CategoriasCatalogoPage = lazy(() =>
+  import('../catalogo/index.js').then((feature) =>
+    feature.carregarPaginaCategoriasCatalogo(),
+  ),
+)
+const ItemCatalogoSelectDemoPage = lazy(() =>
+  import('../catalogo/index.js').then((feature) =>
+    feature.carregarPaginaDemonstracaoItemCatalogo(),
+  ),
+)
 const NotFoundPage = lazy(() => import('../../shared/ui/NotFoundPage.jsx'))
 
 const CLIENTES_ROLES = [PERFIS.ADMIN, PERFIS.OPERADOR_COMERCIAL]
 const FORNECEDORES_ROLES = [PERFIS.ADMIN, PERFIS.OPERADOR_FINANCEIRO]
 const VENDAS_ROLES = [PERFIS.ADMIN, PERFIS.OPERADOR_COMERCIAL]
+const CATALOGO_ROLES = [PERFIS.ADMIN, PERFIS.OPERADOR_COMERCIAL]
 
 function EmpresaLoadErrorPage({ onRetry }) {
   usePageTitle('Empresa')
@@ -193,6 +214,58 @@ function CompanyResolvedRoutes() {
                 <RequireEmpresa>
                   <RequireRole roles={FORNECEDORES_ROLES}>
                     <FornecedorSelectDemoPage />
+                  </RequireRole>
+                </RequireEmpresa>
+              }
+            />
+          )}
+          <Route
+            path="/catalogo"
+            element={
+              <RequireEmpresa>
+                <RequireRole roles={CATALOGO_ROLES}>
+                  <CatalogoPage />
+                </RequireRole>
+              </RequireEmpresa>
+            }
+          />
+          <Route
+            path="/catalogo/novo"
+            element={
+              <RequireEmpresa>
+                <RequireRole roles={CATALOGO_ROLES}>
+                  <CatalogoFormPage />
+                </RequireRole>
+              </RequireEmpresa>
+            }
+          />
+          <Route
+            path="/catalogo/categorias"
+            element={
+              <RequireEmpresa>
+                <RequireRole roles={CATALOGO_ROLES}>
+                  <CategoriasCatalogoPage />
+                </RequireRole>
+              </RequireEmpresa>
+            }
+          />
+          <Route
+            path="/catalogo/:id"
+            element={
+              <RequireEmpresa>
+                <RequireRole roles={CATALOGO_ROLES}>
+                  <CatalogoFormPage />
+                </RequireRole>
+              </RequireEmpresa>
+            }
+          />
+          {import.meta.env.DEV && (
+            <Route
+              path="/dev/item-select"
+              element={
+                <RequireEmpresa>
+                  <RequireRole roles={CATALOGO_ROLES}>
+                    <ItemCatalogoSelectDemoPage />
                   </RequireRole>
                 </RequireEmpresa>
               }

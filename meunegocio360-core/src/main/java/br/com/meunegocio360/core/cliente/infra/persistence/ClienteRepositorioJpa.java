@@ -11,7 +11,6 @@ import java.util.UUID;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Repository;
 
 @Repository
@@ -38,15 +37,16 @@ public class ClienteRepositorioJpa implements ClienteRepositorio {
           case NOME -> "nome";
           case CRIADO_EM -> "criadoEm";
         };
-    Sort.Direction sentido =
-        direcao == DirecaoOrdenacao.ASC ? Sort.Direction.ASC : Sort.Direction.DESC;
+    String sentido = direcao == DirecaoOrdenacao.ASC ? "ASC" : "DESC";
     var resultado =
         repository.pesquisar(
             empresaId,
             nome,
             documento,
             ativo,
-            PageRequest.of(pagina, tamanho, Sort.by(sentido, propriedade)));
+            propriedade,
+            sentido,
+            PageRequest.of(pagina, tamanho));
     return new PaginaClientes(resultado.getContent(), resultado.getTotalElements());
   }
 

@@ -23,7 +23,7 @@ public interface SpringDataItemCatalogoRepository extends JpaRepository<ItemCata
             and (:ativo is null or i.ativo = :ativo)
             and (:tipo is null or i.tipo = :tipo)
             and (:categoriaId is null or c.id = :categoriaId)
-            and (:q is null or i.nome like concat('%', :q, '%')
+            and (:q = '' or i.nome like concat('%', :q, '%')
               or i.codigo like concat('%', :q, '%'))
           """,
       countQuery =
@@ -34,7 +34,7 @@ public interface SpringDataItemCatalogoRepository extends JpaRepository<ItemCata
             and (:ativo is null or i.ativo = :ativo)
             and (:tipo is null or i.tipo = :tipo)
             and (:categoriaId is null or c.id = :categoriaId)
-            and (:q is null or i.nome like concat('%', :q, '%')
+            and (:q = '' or i.nome like concat('%', :q, '%')
               or i.codigo like concat('%', :q, '%'))
           """)
   Page<ItemCatalogo> listar(

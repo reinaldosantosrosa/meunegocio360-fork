@@ -41,9 +41,15 @@ public class ItemCatalogoRepositorioJpa implements ItemCatalogoRepositorio {
           case INATIVO -> false;
           case TODOS -> null;
         };
+    String filtroBusca = busca == null ? "" : busca;
     Page<ItemCatalogo> resultado =
         repository.listar(
-            empresaId, ativo, tipo, categoriaId, busca, PageRequest.of(page, size, Sort.by(sort)));
+            empresaId,
+            ativo,
+            tipo,
+            categoriaId,
+            filtroBusca,
+            PageRequest.of(page, size, Sort.by(sort)));
     return new PaginaCatalogo<>(
         resultado.getContent(),
         resultado.getNumber(),

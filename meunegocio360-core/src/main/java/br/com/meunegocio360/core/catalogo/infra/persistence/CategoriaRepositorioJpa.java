@@ -31,8 +31,10 @@ public class CategoriaRepositorioJpa implements CategoriaRepositorio {
   public PaginaCatalogo<Categoria> listar(
       UUID empresaId, SituacaoCatalogo situacao, String busca, int page, int size, String sort) {
     Boolean ativo = situacaoAtiva(situacao);
+    String filtroBusca = busca == null ? "" : busca;
     Page<Categoria> resultado =
-        repository.listar(empresaId, ativo, busca, PageRequest.of(page, size, Sort.by(sort)));
+        repository.listar(
+            empresaId, ativo, filtroBusca, PageRequest.of(page, size, Sort.by(sort)));
     return new PaginaCatalogo<>(
         resultado.getContent(),
         resultado.getNumber(),

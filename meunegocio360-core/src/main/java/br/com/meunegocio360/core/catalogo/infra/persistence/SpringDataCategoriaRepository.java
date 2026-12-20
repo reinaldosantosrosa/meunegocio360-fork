@@ -17,14 +17,14 @@ public interface SpringDataCategoriaRepository extends JpaRepository<Categoria, 
           select c from Categoria c
           where c.empresaId = :empresaId
             and (:ativo is null or c.ativo = :ativo)
-            and (:q is null or c.nome like concat('%', :q, '%'))
+            and (:q = '' or c.nome like concat('%', :q, '%'))
           """,
       countQuery =
           """
           select count(c) from Categoria c
           where c.empresaId = :empresaId
             and (:ativo is null or c.ativo = :ativo)
-            and (:q is null or c.nome like concat('%', :q, '%'))
+            and (:q = '' or c.nome like concat('%', :q, '%'))
           """)
   Page<Categoria> listar(
       @Param("empresaId") UUID empresaId,

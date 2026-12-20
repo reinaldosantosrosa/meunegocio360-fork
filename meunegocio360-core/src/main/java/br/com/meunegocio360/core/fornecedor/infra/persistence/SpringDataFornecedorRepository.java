@@ -32,7 +32,8 @@ public interface SpringDataFornecedorRepository extends JpaRepository<Fornecedor
             case when :sort = 'nome'
               then lower(unaccent(f.nome collate "C")) collate "C"
             end,
-            case when :sort = 'criadoEm' then f.criado_em end
+            case when :sort = 'criadoEm' then f.criado_em end,
+            f.id asc
           """,
       countQuery =
           """
